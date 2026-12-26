@@ -48,37 +48,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Connection method list: it used to be a rail beside the connect button on the home page. */
 @Composable
 internal fun EnginePickerScreen(onMenuClick: () -> Unit, onOpenSettings: (DrawerDestination) -> Unit = {}) {
-    val context = LocalContext.current.applicationContext
-    val store = remember(context) { EngineModeStore.get(context) }
-    val selected by store.mode.collectAsStateWithLifecycle()
-    var pending by remember { mutableStateOf<EngineMode?>(null) }
+    val switcher = rememberEngineSwitcher()
+    val selected = switcher.selected
     val accent = styleTokens()?.gradientEnd ?: UacColors.ConnectingCyan
-
-    LaunchedEffect(pending) {
-        val target = pending ?: return@LaunchedEffect
-        if (target == store.snapshot()) {
-            pending = null
-            return@LaunchedEffect
-        }
-        val state = ConnectionStateStore.state.value
-        val reconnect = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
-        if (reconnect) {
-            ConnectionStateStore.tryBeginDisconnect()
-            runCatching { VpnController.stop(context) }
-            val settled = withTimeoutOrNull(15_000L) {
-                ConnectionStateStore.state.first { canChangeEngineMode(it) }
-            }
-            if (settled == null) {
-                pending = null
-                return@LaunchedEffect
-            }
-        }
-        if (store.setMode(target) == EngineModeChangeResult.APPLIED && reconnect) {
-            delay(250)
-            VpnController.start(context)
-        }
-        pending = null
-    }
 
     PowDirectional {
         ToolPageScaffold(
@@ -119,15 +91,7 @@ internal fun EnginePickerScreen(onMenuClick: () -> Unit, onOpenSettings: (Drawer
                                     .clip(shape)
                                     .background(if (on) accent.copy(alpha = 0.15f) else UacColors.Surface)
                                     .border(1.dp, if (on) accent else UacColors.CardBorder, shape)
-                                    .selectable(on, role = Role.RadioButton) {
-                                        if (pending == null && mode != store.snapshot()) {
-                                            if (canChangeEngineMode(ConnectionStateStore.state.value)) {
-                                                store.setMode(mode)
-                                            } else {
-                                                pending = mode
-                                            }
-                                        }
-                                    }
+                                    .selectable(on, role = Role.RadioButton) { switcher.request(mode) }
                                     .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {

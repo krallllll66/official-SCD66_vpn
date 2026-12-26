@@ -519,38 +519,18 @@ fun MainScreen(
                     onCheckForUpdate = checkForUpdates,
                     onUpdate = beginUpdate,
                 )
-                else -> HomeScreenContent(
-                        state = state,
-                        profile = if (homeCountry.isKnown) homeProfile.copy(country = homeCountry) else homeProfile,
-                        motionEnabled = homeMotionEnabled && !batterySettings.staticHomeEffects,
-                        onPrimaryAction = when (state) {
-                            ConnectionState.CONNECTED -> onDisconnect
-                            ConnectionState.CONNECTING -> onDisconnect
-                            ConnectionState.DISCONNECTING -> ({})
-                            ConnectionState.DISCONNECTED,
-                            ConnectionState.ERROR -> onConnect
-                        },
-                        onMenuClick = openDrawer,
-                        showProfileSelector = true,
-                        onMethodClick = { selectedDestination = DrawerDestination.ENGINE_PICKER },
-                        onConfigClick = {
-                            when {
-                                engineMode.isTor -> homeTorCountriesVisible = true
-                                engineMode.isPow -> homePowCountriesVisible = true
-                                engineMode.isDirect -> homePowCountriesVisible = true
-                                engineMode.isFoxy -> selectedDestination = DrawerDestination.FOXY_SETTINGS
-                                engineMode.isUrnetwork -> selectedDestination = DrawerDestination.URNETWORK_SETTINGS
-                                else -> {
-                                    val latestLibrary = profileStore.snapshot()
-                                    homeConfigsLibrary = latestLibrary
-                                    homeConfigLatencies = profileLatencyCache.snapshot(
-                                        latestLibrary.allProfiles.mapTo(hashSetOf(), ProxyProfile::id),
-                                    )
-                                    homeConfigsVisible = true
-                                }
-                            }
-                        },
-                    )
+                else -> LauncherHome(
+                    state = state,
+                    onPrimaryAction = when (state) {
+                        ConnectionState.CONNECTED -> onDisconnect
+                        ConnectionState.CONNECTING -> onDisconnect
+                        ConnectionState.DISCONNECTING -> ({})
+                        ConnectionState.DISCONNECTED,
+                        ConnectionState.ERROR -> onConnect
+                    },
+                    onMenuClick = openDrawer,
+                    onOpenSettings = { selectedDestination = it },
+                )
             }
             if (selectedDestination == DrawerDestination.HOME) {
                 ConnectProgressOverlay(
