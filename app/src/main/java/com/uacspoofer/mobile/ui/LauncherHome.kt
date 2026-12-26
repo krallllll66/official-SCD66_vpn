@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,9 +117,11 @@ internal fun LauncherHome(
     val accent = colorsFor(state).accent
     val switcher = rememberEngineSwitcher()
     val font = homeLocalizedFont()
+    var pickerOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (pickerOpen) WallpaperPickerDialog { pickerOpen = false }
     val connected = state == ConnectionState.CONNECTED
     val busy = state == ConnectionState.CONNECTING || state == ConnectionState.DISCONNECTING
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF241A12), Color(0xFF0C0A08))))) {
+    Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -133,6 +136,11 @@ internal fun LauncherHome(
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Menu, null, tint = UacColors.TextPrimary) }
                 Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable { pickerOpen = true },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Palette, null, tint = UacColors.TextPrimary) }
+                Spacer(Modifier.width(8.dp))
                 Row(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0x33FFFFFF))
                         .clickable { onOpenDestination(DrawerDestination.SUPPORT) }
@@ -264,7 +272,7 @@ internal fun MethodPage(
     val connectedHere = active && state == ConnectionState.CONNECTED
     val connectingHere = active && state == ConnectionState.CONNECTING
     val accent = colorsFor(state).accent
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.35f), Color(0xFF0C0A08))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.22f), Color.Transparent)))) {
         Column(
             Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues())
                 .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),

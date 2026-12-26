@@ -92,9 +92,9 @@ private val NeonPalette = UacPalette(
 // SCD-COR iOS-style glass theme: deep gradient wallpaper, translucent frosted surfaces, iOS system colours.
 private val GlassPalette = UacPalette(
     neon = true,
-    backgroundTop = Color(0xFF000000),
-    backgroundMiddle = Color(0xFF000000),
-    backgroundBottom = Color(0xFF030A14),
+    backgroundTop = Color.Transparent,
+    backgroundMiddle = Color.Transparent,
+    backgroundBottom = Color.Transparent,
     surface = Color(0xE60E1018),
     disconnected = Color(0xFF2F9BE8),
     connecting = Color(0xFF3BD0E3),

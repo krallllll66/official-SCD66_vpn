@@ -16,6 +16,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applyShellOrientation()
         GpsSpoofRuntime.attach(this)
+        Wallpapers.init(this)
         NetworkGuardStore.get(this)
         MonthlyTrafficStore.get(this)
         AutoConnectCoordinator.ensureWatching(this)
@@ -122,7 +124,8 @@ class MainActivity : ComponentActivity() {
             val splashDone = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             UacSniSpooferTheme {
                 TvFocusProvider {
-                  androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                  androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                    HomeWallpaper(Wallpapers.current, Wallpapers.blur)
                     MainScreen(
                         state = state,
                         onConnect = ::beginConnect,
