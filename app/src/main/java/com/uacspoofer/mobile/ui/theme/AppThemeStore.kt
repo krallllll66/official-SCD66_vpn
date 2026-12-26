@@ -34,6 +34,7 @@ class AppThemeStore private constructor(context: Context) {
     internal val selectedId = mutableSelectedId.asStateFlow()
 
     fun set(theme: AppTheme) {
+        if (theme != AppTheme.GLASS) return
         prefs.edit().putString(KEY, theme.name).remove(SAVED_ID).apply()
         applySelection(theme, null)
     }
@@ -102,11 +103,8 @@ class AppThemeStore private constructor(context: Context) {
         }
     }
 
-    private fun read(): AppTheme {
-        val stored = prefs.getString(KEY, AppTheme.CLASSIC.name)
-        if (stored == "FIRE") return AppTheme.CLASSIC
-        return AppTheme.entries.firstOrNull { it.name == stored } ?: AppTheme.CLASSIC
-    }
+    // One look only: the app's own dark theme.
+    private fun read(): AppTheme = AppTheme.GLASS
 
     companion object {
         private const val PREFS = "uac_app_theme"
