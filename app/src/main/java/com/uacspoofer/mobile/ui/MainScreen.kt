@@ -99,6 +99,7 @@ import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material3.Icon
 import com.uacspoofer.mobile.core.ConnectionState
 import com.uacspoofer.mobile.core.VpnController
+import com.uacspoofer.mobile.engine.EngineMode
 import com.uacspoofer.mobile.engine.EngineModeStore
 import com.uacspoofer.mobile.engine.pow.PowEngineStore
 import com.uacspoofer.mobile.engine.direct.DirectEngineStore
@@ -166,6 +167,8 @@ fun MainScreen(
     var directSettingsBack by rememberSaveable { mutableStateOf(DrawerDestination.SETTINGS) }
     var xraySettingsBack by rememberSaveable { mutableStateOf(DrawerDestination.SETTINGS) }
     var connectFlowVisible by remember { mutableStateOf(false) }
+    var methodPageName by rememberSaveable { mutableStateOf<String?>(null) }
+    val methodPage = methodPageName?.let { n -> EngineMode.entries.firstOrNull { it.name == n } }
     val languageStore = remember(context) { LanguageStore.get(context) }
     val selectedLanguage by languageStore.language.collectAsStateWithLifecycle()
     val settingsRevision by com.uacspoofer.mobile.settings.SettingsBackup.revision.collectAsStateWithLifecycle()
@@ -331,12 +334,16 @@ fun MainScreen(
             DrawerDestination.HOME
         }
     }
+    BackHandler(enabled = drawerState.isClosed && selectedDestination == DrawerDestination.HOME && methodPage != null) {
+        methodPageName = null
+    }
     BackHandler(
         enabled = drawerState.isClosed &&
             selectedDestination == DrawerDestination.HOME &&
             !homeConfigsVisible &&
             !homeTorCountriesVisible &&
             !homePowCountriesVisible &&
+            methodPage == null &&
             !updateDialogVisible,
     ) {
         val connected = state == ConnectionState.CONNECTED
@@ -519,18 +526,33 @@ fun MainScreen(
                     onCheckForUpdate = checkForUpdates,
                     onUpdate = beginUpdate,
                 )
-                else -> LauncherHome(
-                    state = state,
-                    onPrimaryAction = when (state) {
+                else -> {
+                    val primary: () -> Unit = when (state) {
                         ConnectionState.CONNECTED -> onDisconnect
                         ConnectionState.CONNECTING -> onDisconnect
                         ConnectionState.DISCONNECTING -> ({})
                         ConnectionState.DISCONNECTED,
                         ConnectionState.ERROR -> onConnect
-                    },
-                    onMenuClick = openDrawer,
-                    onOpenSettings = { selectedDestination = it },
-                )
+                    }
+                    if (methodPage != null) {
+                        MethodPage(
+                            mode = methodPage,
+                            state = state,
+                            onConnect = onConnect,
+                            onDisconnect = onDisconnect,
+                            onBack = { methodPageName = null },
+                            onOpenSettings = { selectedDestination = it },
+                        )
+                    } else {
+                        LauncherHome(
+                            state = state,
+                            onPrimaryAction = primary,
+                            onMenuClick = openDrawer,
+                            onOpenMethod = { methodPageName = it.name },
+                            onOpenDestination = { selectedDestination = it },
+                        )
+                    }
+                }
             }
             if (selectedDestination == DrawerDestination.HOME) {
                 ConnectProgressOverlay(

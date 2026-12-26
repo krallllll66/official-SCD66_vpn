@@ -16,6 +16,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -118,8 +119,10 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val state = ConnectionStateStore.state.collectAsStateWithLifecycle().value
+            val splashDone = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             UacSniSpooferTheme {
                 TvFocusProvider {
+                  androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                     MainScreen(
                         state = state,
                         onConnect = ::beginConnect,
@@ -128,6 +131,8 @@ class MainActivity : ComponentActivity() {
                         onMinimize = { moveTaskToBack(true) },
                         onCloseApp = { closeAppFromBack(state) },
                     )
+                    if (!splashDone.value) WolfSplash(onFinished = { splashDone.value = true })
+                  }
                 }
             }
         }
