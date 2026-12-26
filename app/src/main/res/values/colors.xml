@@ -2,4 +2,5 @@
 <resources>
     <color name="status_bar">#020912</color>
     <color name="notification_accent">#25DDF5</color>
+    <color name="splash_background">#FF0B0F14</color>
 </resources>
