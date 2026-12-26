@@ -406,7 +406,7 @@ private fun DrawerHeader(compact: Boolean, engineMode: EngineMode) {
                 engineMode.isTor -> "SCD-COR TOR BRIDGE"
                 engineMode.isPow -> "SCD-COR PoW"
                 engineMode.isDirect -> "SCD-COR Direct"
-                else -> "SCD-COR"
+                else -> "SCD66_vpn"
             },
             color = DrawerText,
             fontSize = if (compact) 16.sp else 19.sp,

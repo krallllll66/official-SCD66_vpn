@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SCD66 VPN</string>
+    <string name="app_name">SCD66_vpn</string>
     <string name="vpn_channel_name">SCD-COR Connection</string>
     <string name="vpn_channel_description">Tunnel and proxy connection status</string>
     <string name="vpn_connecting_notification">Connecting with SCD-COR SNI…</string>

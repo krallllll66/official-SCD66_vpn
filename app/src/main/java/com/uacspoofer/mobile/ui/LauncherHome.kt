@@ -103,7 +103,7 @@ internal fun LauncherHome(
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Menu, null, tint = UacColors.TextPrimary) }
                 Text(
-                    "SCD-COR", Modifier.weight(1f), color = UacColors.TextPrimary, fontSize = 20.sp,
+                    "SCD66_vpn", Modifier.weight(1f), color = UacColors.TextPrimary, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontFamily = font,
                 )
                 Spacer(Modifier.size(42.dp))

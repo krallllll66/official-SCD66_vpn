@@ -256,8 +256,8 @@ private fun GeneralSettingsContent(
     val tileAlreadyAddedMessage = homeText("Tile is already in Quick Settings", "این دکمه از قبل در تنظیمات سریع هست")
     val tileNotAddedMessage = homeText("Tile was not added", "دکمه اضافه نشد")
     val tileManualMessage = homeText(
-        "Open Quick Settings edit mode and drag SCD-COR into the panel",
-        "پنل تنظیمات سریع را باز کنید. در بخش ویرایش، دکمهٔ SCD-COR را به پنل بکشید.",
+        "Open Quick Settings edit mode and drag SCD66_vpn into the panel",
+        "پنل تنظیمات سریع را باز کنید. در بخش ویرایش، دکمهٔ SCD66_vpn را به پنل بکشید.",
     )
     val tileErrorMessage = homeText("Could not request the tile", "درخواست افزودن دکمه انجام نشد")
     val diagnosticsOpen = remember { mutableStateOf(false) }
@@ -1403,7 +1403,7 @@ internal class FiveTapSequence {
     }
 }
 
-private fun AppTheme.displayName(): String = if (this == AppTheme.GLASS) "SCD-COR" else name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercaseChar() }
+private fun AppTheme.displayName(): String = if (this == AppTheme.GLASS) "SCD66_vpn" else name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercaseChar() }
 
 @Composable
 private fun AppThemeChoice(
