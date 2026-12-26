@@ -44,7 +44,7 @@ android {
     ndkVersion = "26.3.11579264"
 
     defaultConfig {
-        applicationId = "com.scdcor.app"
+        applicationId = "com.scd66.vpn"
         minSdk = 24
         targetSdk = 35
         versionCode = 599
