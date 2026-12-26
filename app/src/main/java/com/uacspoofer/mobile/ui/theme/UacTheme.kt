@@ -169,7 +169,7 @@ internal fun paletteFor(theme: AppTheme, tokens: NeonTokens? = styleTokens(theme
 }
 
 internal object UacThemeState {
-    var theme by mutableStateOf(AppTheme.CLASSIC)
+    var theme by mutableStateOf(AppTheme.GLASS)
     val palette by derivedStateOf(structuralEqualityPolicy()) { paletteFor(theme) }
     val isNeon: Boolean get() = palette.neon
 }
