@@ -1,4 +1,4 @@
-// mlmcore: URnetwork's SDK (github.com/urnetwork/sdk, MPL-2.0) as MLMVPN's own core,
+// core: URnetwork's SDK (github.com/urnetwork/sdk, MPL-2.0) as SCD-COR's own core,
 // liburnetwork.so, run by the app as a child process.
 //
 // One binary, four jobs, picked by flags. Every job takes -state DIR, a folder of its own (the
@@ -38,7 +38,7 @@ import (
 	"github.com/urnetwork/sdk"
 )
 
-const appVersion = "mlmvpn-android"
+const appVersion = "scdcor-android"
 
 var outLock sync.Mutex
 
@@ -114,7 +114,7 @@ func main() {
 	rules := flag.String("rules", "", "routing rules file (local / block)")
 	dns := flag.String("dns", "", "the phone's resolvers, comma separated")
 	memory := flag.Int("memory", 64, "memory target, MiB")
-	desc := flag.String("desc", "MLMVPN", "this device's name in the account")
+	desc := flag.String("desc", "SCD-COR", "this device's name in the account")
 	country := flag.String("country", "", "the mobile network's country code, when on mobile data")
 	control := flag.Bool("control", false, "commands on stdin; exit when it closes")
 	degraded := flag.Bool("degraded", false, "the phone is saving power or held back (battery saver, heat, Data Saver, a congested network)")

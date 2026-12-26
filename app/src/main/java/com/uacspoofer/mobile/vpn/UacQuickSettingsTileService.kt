@@ -123,6 +123,8 @@ class UacQuickSettingsTileService : TileService() {
             ConnectionState.DISCONNECTED -> getString(R.string.quick_settings_tile_disconnected)
         }
         tile.label = getString(R.string.quick_settings_tile_label)
+        tile.icon = android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_qs_scdcor)
+        val method = runCatching { com.uacspoofer.mobile.engine.EngineModeStore.get(this).snapshot().tileName() }.getOrDefault("")
         tile.state = when (state) {
             ConnectionState.CONNECTED,
             ConnectionState.CONNECTING,
@@ -133,13 +135,23 @@ class UacQuickSettingsTileService : TileService() {
             ConnectionState.ERROR,
             -> Tile.STATE_INACTIVE
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = status
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) tile.stateDescription = status
-        tile.contentDescription = "${tile.label}, $status"
+        val shown = if (method.isEmpty()) status else "$status · $method"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = shown
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) tile.stateDescription = shown
+        tile.contentDescription = "${tile.label}, $shown"
         tile.updateTile()
     }
 
     private companion object {
         const val QUICK_TILE_REQUEST_CODE = 4107
     }
+}
+
+private fun com.uacspoofer.mobile.engine.EngineMode.tileName(): String = when (this) {
+    com.uacspoofer.mobile.engine.EngineMode.XRAY_CF -> "Xray"
+    com.uacspoofer.mobile.engine.EngineMode.TOR_WEBTUNNEL -> "Tor"
+    com.uacspoofer.mobile.engine.EngineMode.UAC_POW -> "PoW"
+    com.uacspoofer.mobile.engine.EngineMode.UAC_DIRECT -> "Direct"
+    com.uacspoofer.mobile.engine.EngineMode.FOXY -> "Foxy"
+    com.uacspoofer.mobile.engine.EngineMode.URNETWORK -> "URnetwork"
 }

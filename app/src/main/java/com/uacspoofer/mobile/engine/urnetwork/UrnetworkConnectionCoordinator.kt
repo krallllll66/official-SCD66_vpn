@@ -1,5 +1,4 @@
 // URnetwork engine for SCD-COR. The core program (core/urnetwork) and the event format are ported
-// from MLM VPN (GPL-3.0, github.com/mlmvpn/mlmvpn_android); the SDK is URnetwork's (MPL-2.0).
 package com.uacspoofer.mobile.engine.urnetwork
 
 import android.net.VpnService

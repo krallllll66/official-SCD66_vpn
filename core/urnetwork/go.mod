@@ -1,4 +1,4 @@
-module mlmvpn/urcore
+module scdcor/urcore
 
 go 1.26.5
 

@@ -1,4 +1,3 @@
-// URnetwork engine for SCD-COR. Choices ported from MLM VPN (GPL-3.0, github.com/mlmvpn/mlmvpn_android).
 package com.uacspoofer.mobile.engine.urnetwork
 
 import android.content.Context

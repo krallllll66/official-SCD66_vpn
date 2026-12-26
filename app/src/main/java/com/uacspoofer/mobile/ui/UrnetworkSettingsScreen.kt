@@ -1,5 +1,4 @@
 // URnetwork settings: exit location, ad blocker, DNS, routing lists, account, usage and live status.
-// Choices and flows ported from MLM VPN (GPL-3.0, github.com/mlmvpn/mlmvpn_android).
 package com.uacspoofer.mobile.ui
 
 import android.content.ClipData
