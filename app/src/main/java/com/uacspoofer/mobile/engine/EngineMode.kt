@@ -17,7 +17,7 @@ enum class EngineMode(val id: String) {
     UAC_DIRECT("uac_direct"),
     /** Engine 5: Foxy, account-backed relay transport (ported from MSN-GUARD, AGPL-3.0). */
     FOXY("foxy"),
-    /** Engine 6: URnetwork, provider network on its own SDK core (ported from MLM VPN, GPL-3.0). */
+    /** Engine 6: URnetwork, provider network on its own SDK core. */
     URNETWORK("urnetwork");
 
     val isTor: Boolean get() = this == TOR_WEBTUNNEL

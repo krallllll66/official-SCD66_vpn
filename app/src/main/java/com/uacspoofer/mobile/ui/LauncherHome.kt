@@ -1,5 +1,4 @@
 // Home as a launcher: connect bar on top, every connection method as a tile below.
-// Layout idea after MLM VPN's home (GPL-3.0); all code here is SCD-COR's own.
 package com.uacspoofer.mobile.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -120,7 +121,7 @@ internal fun LauncherHome(
                 Modifier
                     .fillMaxWidth()
                     .clip(barShape)
-                    .background(accent.copy(alpha = 0.16f))
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.30f), accent.copy(alpha = 0.10f))))
                     .border(1.dp, accent.copy(alpha = 0.6f), barShape)
                     .clickable(onClick = onPrimaryAction)
                     .padding(vertical = 22.dp),
@@ -161,7 +162,11 @@ internal fun LauncherHome(
                                 .weight(1f)
                                 .aspectRatio(1f)
                                 .clip(shape)
-                                .background(tint.copy(alpha = if (on) 0.28f else 0.12f))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(tint.copy(alpha = if (on) 0.38f else 0.16f), Color(0xFF0B0F14)),
+                                    ),
+                                )
                                 .border(if (on) 2.dp else 1.dp, if (on) tint else tint.copy(alpha = 0.35f), shape)
                                 .combinedClickable(
                                     onClick = { switcher.request(mode) },
@@ -171,13 +176,20 @@ internal fun LauncherHome(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Icon(mode.tileIcon(), null, tint = tint, modifier = Modifier.size(30.dp))
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).background(tint.copy(alpha = if (on) 0.30f else 0.16f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(mode.tileIcon(), null, tint = tint, modifier = Modifier.size(26.dp)) }
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 mode.displayName(), color = UacColors.TextPrimary, fontSize = 12.sp,
                                 fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                                 textAlign = TextAlign.Center, fontFamily = font, maxLines = 2,
                             )
+                            if (on) {
+                                Spacer(Modifier.height(4.dp))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(tint))
+                            }
                         }
                     }
                     repeat(3 - rowModes.size) { Spacer(Modifier.weight(1f)) }

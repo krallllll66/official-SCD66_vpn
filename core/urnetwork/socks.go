@@ -20,7 +20,7 @@ import (
 )
 
 // A SOCKS5 server (RFC 1928, no authentication) whose connections go through the device:
-// CONNECT for TCP, UDP ASSOCIATE for UDP. MAE, MLM Scout and LAN sharing all use it; the tile's
+// CONNECT for TCP, UDP ASSOCIATE for UDP. the app and LAN sharing use it; the tile's
 // own TUN does not -- its packets take the SDK's packet path.
 //
 // URnetwork's blocker works on the packet path, where the SDK sees the names being resolved. Here

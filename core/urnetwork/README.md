@@ -2,7 +2,7 @@
 
 The «URnetwork» tile runs URnetwork's own SDK ([github.com/urnetwork/sdk](https://github.com/urnetwork/sdk),
 MPL-2.0, © BringYour, Inc.) as a child process of the app, built from the Go files in this folder.
-The SDK itself is used unmodified; these files are MLMVPN's own program around it.
+The SDK itself is used unmodified; these files are SCD-COR's own program around it.
 
 It is not URnetwork's gomobile AAR: that would clash with `libv2ray.aar` (both are gomobile builds,
 see `third_party/README.md`), and a Go crash in a child process ends the core, not the app.
@@ -16,7 +16,7 @@ One binary, picked by flags (see the comment at the top of `main.go`):
 | make an instant account (terms accepted on the screen) | `-create` | the onboarding screen |
 | sign in with a recovery phrase | `-restore` (phrase on stdin) | the account page |
 | one API call (`/subscription/balance`, `/network/provider-locations`) | `-api balance\|locations -out FILE` | the usage card, the location picker |
-| run a device | `-socks ADDR [-tun-sock PATH] [-location JSON] [-blocker] [-rules FILE] -control` | the tile, MAE, MLM Scout |
+| run a device | `-socks ADDR [-tun-sock PATH] [-location JSON] [-blocker] [-rules FILE] -control` | the app |
 
 - **The tile** hands its VPN TUN to the core over a unix socket (`-tun-sock`, SCM_RIGHTS) and the
   core carries it on the SDK's own packet path (`sdk.NewIoLoop`), the path URnetwork's official

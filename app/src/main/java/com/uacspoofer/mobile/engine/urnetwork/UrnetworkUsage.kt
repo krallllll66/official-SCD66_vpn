@@ -1,4 +1,3 @@
-// URnetwork engine for SCD-COR. Figures are URnetwork's own (/subscription/balance); ported from MLM VPN (GPL-3.0).
 package com.uacspoofer.mobile.engine.urnetwork
 
 import org.json.JSONArray
