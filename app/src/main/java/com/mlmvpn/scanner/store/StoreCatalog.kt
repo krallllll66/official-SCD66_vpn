@@ -101,7 +101,7 @@ object StoreCatalog {
                 probeArgs = listOf("--version"), probeRe = Regex("""aether\s+v?([0-9][0-9.]*)"""),
                 // Read out of the shipped binary's own version string. Change it together with
                 // the binary: it is the "version in use" until the store installs one.
-                shipped = "2.4.0",
+                shipped = "2.5.0",
                 // «وارپ», the exit-country ping and the Game tab start it by these.
                 requires = listOf(
                     "AETHER_SOCKS", "AETHER_PROTOCOL", "AETHER_CONFIG", "AETHER_NOIZE", "AETHER_IP",

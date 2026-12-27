@@ -20,7 +20,7 @@ pin 8f5764e27bc3c590bfaf037f6050c03fc8a0dc6203ee0e1e7e277efbba0a1437 "$work/mhrv
 unzip -p "$work/mhrv.apk" lib/arm64-v8a/libmhrv_rs.so > app/src/main/jniLibs/arm64-v8a/libmhrv_rs.so
 
 # Aether (MASQUE, WireGuard, WARP): the developer's own Android executable, checked against its digest.
-aether=https://github.com/CluvexStudio/Aether/releases/latest/download/aether-android-arm64.tar.gz
+aether=https://github.com/CluvexStudio/Aether/releases/download/v2.5.0/aether-android-arm64.tar.gz
 get "$aether" "$work/aether.tar.gz"
 get "$aether.sha256" "$work/aether.sha256"
 pin "$(awk '{print $1; exit}' "$work/aether.sha256")" "$work/aether.tar.gz"
@@ -28,6 +28,10 @@ mkdir "$work/aether" && tar -xzf "$work/aether.tar.gz" -C "$work/aether"
 cp "$(find "$work/aether" -type f -name aether | head -1)" app/src/main/jniLibs/arm64-v8a/libaether.so
 # It is started as a program, so a plain shared library would not do.
 readelf -h app/src/main/jniLibs/arm64-v8a/libaether.so | grep -Eq 'Entry point address: +0x0*[1-9a-f]'
+# The settings the app passes to it must still exist in this version.
+for v in AETHER_SOCKS AETHER_PROTOCOL AETHER_CONFIG AETHER_NOIZE AETHER_IP AETHER_PEER AETHER_WG_PEER AETHER_SCAN 'socks5 server listening'; do
+  grep -aq -- "$v" app/src/main/jniLibs/arm64-v8a/libaether.so || { echo "Aether no longer knows: $v"; exit 1; }
+done
 
 mkdir -p app/libs
 get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.6.1/libv2ray.aar app/libs/libv2ray.aar
