@@ -135,7 +135,7 @@ class TgBridgeService : Service() {
         val b = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(tr("پل تلگرام", "Telegram bridge"))
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_scanner)
+            .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

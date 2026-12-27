@@ -181,7 +181,7 @@ class WireguardScanService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(S(R.string.smart_wireguard_scanner))
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_scanner)
+            .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
