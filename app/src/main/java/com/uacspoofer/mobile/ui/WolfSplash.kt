@@ -50,7 +50,7 @@ internal fun WolfSplash(onFinished: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF05020A)).alpha(fade.value), contentAlignment = Alignment.Center) {
         frames.getOrNull(index)?.let {
-            Image(it, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+            Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
 }

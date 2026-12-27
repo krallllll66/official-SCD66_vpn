@@ -127,9 +127,9 @@ private data class DrawerItem(
     val icon: ImageVector,
 )
 
-private val DrawerBlue get() = if (UacThemeState.isNeon) UacColors.DisconnectedBlue else Color(0xFF299EFF)
-private val DrawerText get() = if (UacThemeState.isNeon) UacColors.TextPrimary else Color(0xFFE7EEF8)
-private val DrawerMuted get() = if (UacThemeState.isNeon) UacColors.TextSecondary else Color(0xFF98A9BF)
+private val DrawerBlue get() = Color(0xFF0A84FF)
+private val DrawerText get() = Color.White
+private val DrawerMuted get() = Color.White.copy(alpha = 0.6f)
 private val DrawerDivider get() = if (UacThemeState.isNeon) UacColors.Divider else Color(0x263E5874)
 
 internal fun DrawerDestination.visibleFor(mode: EngineMode): Boolean = when (this) {
@@ -268,34 +268,8 @@ internal fun AppDrawer(
                 spotColor = DrawerBlue.copy(alpha = 0.18f),
             )
             .clip(panelShape)
-            .background(
-                Brush.verticalGradient(
-                    colors = if (UacColors.DrawerSurface.isSpecified) {
-                        listOf(UacColors.DrawerSurface, UacColors.DrawerSurface)
-                    } else if (UacThemeState.isNeon) {
-                        listOf(
-                            com.uacspoofer.mobile.ui.theme.UacColors.BackgroundTop,
-                            com.uacspoofer.mobile.ui.theme.UacColors.BackgroundMiddle,
-                            com.uacspoofer.mobile.ui.theme.UacColors.BackgroundBottom,
-                        )
-                    } else {
-                        listOf(
-                        Color(0xFF0A192C),
-                        Color(0xFF071526),
-                        Color(0xFF09182B),
-                        )
-                    },
-                ),
-            )
-            .border(
-                1.dp,
-                if (com.uacspoofer.mobile.ui.theme.UacThemeState.isNeon) {
-                    com.uacspoofer.mobile.ui.theme.UacColors.NeonMagenta.copy(alpha = 0.35f)
-                } else {
-                    Color(0x4A34516F)
-                },
-                panelShape,
-            ),
+            .frostedGlass(panelShape)
+            .border(0.7.dp, Color.White.copy(alpha = 0.18f), panelShape            ),
         ) {
             val compact = maxHeight < 720.dp
 
