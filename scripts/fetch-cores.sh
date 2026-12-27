@@ -2,7 +2,7 @@
 # Downloads the prebuilt cores that are not kept in git. Run from the repository root.
 set -euo pipefail
 work=$(mktemp -d)
-get() { curl -fsSL --retry 3 -o "$2" "$1"; }
+get() { curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors -o "$2" "$1"; }
 pin() { echo "$1  $2" | sha256sum -c -; }
 
 # Libraries and data files from the public GPL-3.0 release of the original project.
