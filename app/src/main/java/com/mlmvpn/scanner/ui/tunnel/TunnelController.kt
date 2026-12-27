@@ -7,11 +7,16 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
+import com.mlmvpn.core.aether.AetherEngine
+import com.mlmvpn.core.aether.AetherOptions
+import com.mlmvpn.core.aether.AetherProtocol
+import com.mlmvpn.core.aether.AetherTunEngine
 import com.mlmvpn.core.tunnel.CoreConfig
 import com.mlmvpn.core.tunnel.Tun2SocksManager
 import com.mlmvpn.core.tunnel.TunnelEngine
 import com.mlmvpn.core.tunnel.TunnelStatus
 import com.mlmvpn.core.tunnel.TunnelVpnService
+import com.mlmvpn.scanner.MyVpnService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -222,6 +227,7 @@ object TunnelController {
         scope.launch {
             // Nothing else may hold the device tun. See TunnelExclusion for why this is not a
             // no-op even when the two services look unrelated.
+            endAetherSession(app)
             TunnelExclusion.releaseForTunnelStack(app)
 
             if (TunnelStatus.isActive() || Tun2SocksManager.isNativeAlive) {
@@ -230,6 +236,11 @@ object TunnelController {
                         .apply { action = TunnelVpnService.ACTION_DISCONNECT }
                 )
                 waitForTeardown()
+            }
+            val aether = transport.aetherProtocol()
+            if (!TunnelEngine.isAvailable && aether != null) {
+                startAether(app, transport, aether)
+                return@launch
             }
             val config = withContext(Dispatchers.IO) { CoreConfig.json(app, transport.value) }
             com.mlmvpn.scanner.utils.SafeStart.service(app, 
@@ -243,6 +254,11 @@ object TunnelController {
 
     fun disconnect(context: Context) {
         val app = context.applicationContext
+        if (aetherWatch != null) {
+            endAetherSession(app)
+            _state.update { it.copy(stage = TunnelStage.STOPPED, active = null, connectedAt = 0L, message = null) }
+            return
+        }
         // Off the main thread: startService is a call into the system server, and while that was
         // busy the disconnect button froze the app for seconds (1.2.42 #2109, #2391).
         Thread({
@@ -251,6 +267,72 @@ object TunnelController {
                     .apply { action = TunnelVpnService.ACTION_DISCONNECT }
             )
         }, "tunnel-disconnect").start()
+    }
+
+    private var aetherWatch: kotlinx.coroutines.Job? = null
+
+    private fun Transport.aetherProtocol(): AetherProtocol? = when (this) {
+        Transport.MASQUE -> AetherProtocol.MASQUE
+        Transport.WIREGUARD -> AetherProtocol.WG
+        Transport.GOOL -> AetherProtocol.WARP_IN_WARP
+        else -> null
+    }
+
+    /**
+     * The tunnel core these three were written for is not part of this build, so they run on the
+     * Aether core through [MyVpnService]; its phase is mirrored back into this screen's state.
+     */
+    private fun startAether(app: Context, transport: Transport, protocol: AetherProtocol) {
+        val config = AetherTunEngine.buildConfig(
+            AetherOptions(
+                protocol = protocol,
+                noize = if (protocol == AetherProtocol.MASQUE) "firewall" else "light",
+            )
+        )
+        MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
+        com.mlmvpn.scanner.utils.SafeStart.service(
+            app, Intent(app, MyVpnService::class.java).putExtra("NODE_URI", config)
+        )
+        aetherWatch = scope.launch {
+            var seen = false
+            MyVpnService.connectionPhaseFlow.collect { phase ->
+                // A node id means a config from another screen took the service over.
+                if (seen && MyVpnService.connectedNodeIdFlow.value != null) {
+                    _state.update { it.copy(stage = TunnelStage.STOPPED, active = null, connectedAt = 0L) }
+                    aetherWatch = null
+                    throw kotlinx.coroutines.CancellationException()
+                }
+                when (phase) {
+                    MyVpnService.Phase.CONNECTING -> {
+                        seen = true
+                        _state.update { it.copy(stage = TunnelStage.STARTING) }
+                    }
+                    MyVpnService.Phase.CONNECTED -> {
+                        seen = true
+                        Transport.rememberWorking(app, transport)
+                        com.mlmvpn.scanner.data.LastEngine.recordTunnel(app, transport.id)
+                        _state.update {
+                            it.copy(stage = TunnelStage.RUNNING, connectedAt = System.currentTimeMillis(), message = null)
+                        }
+                    }
+                    MyVpnService.Phase.FAILED -> _state.update {
+                        it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = AetherEngine.state.value.error)
+                    }
+                    MyVpnService.Phase.IDLE -> if (seen) {
+                        _state.update { it.copy(stage = TunnelStage.STOPPED, active = null, connectedAt = 0L) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun endAetherSession(app: Context) {
+        val watch = aetherWatch ?: return
+        watch.cancel()
+        aetherWatch = null
+        com.mlmvpn.scanner.utils.SafeStart.service(
+            app, Intent(app, MyVpnService::class.java).apply { action = "STOP" }
+        )
     }
 
     /** Called when the user declines the VPN consent dialog, so the button does not stay busy. */

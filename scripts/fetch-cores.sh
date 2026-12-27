@@ -19,6 +19,16 @@ get https://github.com/therealaleph/MasterHttpRelayVPN-RUST/releases/download/v1
 pin 8f5764e27bc3c590bfaf037f6050c03fc8a0dc6203ee0e1e7e277efbba0a1437 "$work/mhrv.apk"
 unzip -p "$work/mhrv.apk" lib/arm64-v8a/libmhrv_rs.so > app/src/main/jniLibs/arm64-v8a/libmhrv_rs.so
 
+# Aether (MASQUE, WireGuard, WARP): the developer's own Android executable, checked against its digest.
+aether=https://github.com/CluvexStudio/Aether/releases/latest/download/aether-android-arm64.tar.gz
+get "$aether" "$work/aether.tar.gz"
+get "$aether.sha256" "$work/aether.sha256"
+pin "$(awk '{print $1; exit}' "$work/aether.sha256")" "$work/aether.tar.gz"
+mkdir "$work/aether" && tar -xzf "$work/aether.tar.gz" -C "$work/aether"
+cp "$(find "$work/aether" -type f -name aether | head -1)" app/src/main/jniLibs/arm64-v8a/libaether.so
+# It is started as a program, so a plain shared library would not do.
+readelf -h app/src/main/jniLibs/arm64-v8a/libaether.so | grep -Eq 'Entry point address: +0x0*[1-9a-f]'
+
 mkdir -p app/libs
 get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.6.1/libv2ray.aar app/libs/libv2ray.aar
 pin 00bde195d45037628f1750666df41eac3f87791af4a600025097bedb515b169c app/libs/libv2ray.aar

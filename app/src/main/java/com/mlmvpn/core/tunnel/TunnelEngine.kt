@@ -38,6 +38,8 @@ object TunnelEngine {
         com.mlmvpn.scanner.store.StoreEngines.loadLibrary("tunnelcore", "tunneljni")
     }.isSuccess
 
+    private const val NO_CORE = "tunnel core is not bundled in this build"
+
     /** What the core reports after [prepare]: the addresses the tun must carry. */
     data class TunnelAddresses(
         val ipv4: String,
@@ -52,6 +54,7 @@ object TunnelEngine {
      * addresses before there is a descriptor to hand back down.
      */
     fun prepare(config: String): TunnelAddresses {
+        check(isAvailable) { NO_CORE }
         // Iran filters the WARP registration API. When the user has set up the identity relay,
         // the identity is made through their own Worker and saved where the core loads it, so
         // the core never has to reach the filtered host. See WarpIdRelay.
@@ -74,20 +77,21 @@ object TunnelEngine {
         )
     }
 
-    fun start(config: String, tunFd: Int): Int { coreEnv(config); return nativeStart(config, tunFd) }
+    fun start(config: String, tunFd: Int): Int { if (!isAvailable) return -1; coreEnv(config); return nativeStart(config, tunFd) }
 
-    fun startProxy(config: String): Int { coreEnv(config); return nativeStartProxy(config) }
+    fun startProxy(config: String): Int { if (!isAvailable) return -1; coreEnv(config); return nativeStartProxy(config) }
 
     /** Dedicated Scout process only: identity provisioning and file ownership belong to its caller. */
     fun prepareForProbe(config: String) {
+        check(isAvailable) { NO_CORE }
         probeEnv(config)
         check(nativePrepare(config) == 0) { "probe_prepare_failed" }
     }
 
-    fun startProxyForProbe(config: String): Int { probeEnv(config); return nativeStartProxy(config) }
+    fun startProxyForProbe(config: String): Int { if (!isAvailable) return -1; probeEnv(config); return nativeStartProxy(config) }
 
     /** Never calls the normal stop hook, which seals the live VPN's identity directory. */
-    fun stopForProbe(): Int = nativeStop()
+    fun stopForProbe(): Int = if (isAvailable) nativeStop() else 0
 
     private fun probeEnv(config: String) {
         coreEnv(config)
@@ -136,6 +140,7 @@ object TunnelEngine {
      * the service already knows the user asked to stop.
      */
     fun stop(): Int {
+        if (!isAvailable) return 0
         if (preparing) {
             Thread({ try { nativeStop() } finally { com.mlmvpn.core.warp.WarpIdRelay.onCoreStop() } }, "core-stop").start()
             return 0
@@ -144,14 +149,14 @@ object TunnelEngine {
     }
 
     /** True while the core itself is carrying traffic. See [TunnelStatus]. */
-    fun isRunning(): Boolean = nativeIsRunning()
+    fun isRunning(): Boolean = isAvailable && nativeIsRunning()
 
     /** True once the handshake is done and the tunnel is actually usable. */
-    fun isReady(): Boolean = nativeIsReady()
+    fun isReady(): Boolean = isAvailable && nativeIsReady()
 
-    fun lastError(): String = nativeLastError()
+    fun lastError(): String = if (isAvailable) nativeLastError() else NO_CORE
 
-    fun lastLog(): String = nativeLastLog()
+    fun lastLog(): String = if (isAvailable) nativeLastLog() else ""
 
     /**
      * Gives the core a way back into the service.
@@ -170,9 +175,9 @@ object TunnelEngine {
         fun onEvent(json: String)
     }
 
-    fun attach(service: TunnelVpnService) = nativeAttach(service)
+    fun attach(service: TunnelVpnService) { if (isAvailable) nativeAttach(service) }
 
-    fun detach() = nativeDetach()
+    fun detach() { if (isAvailable) nativeDetach() }
 
     // --- native surface, one-to-one with the exported C functions -----------
 

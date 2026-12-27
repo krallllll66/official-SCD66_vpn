@@ -233,7 +233,8 @@ enum class Transport(
      * so a core that failed to load on this phone is no reason to refuse it.
      */
     val needsTunnelCore: Boolean
-        get() = this != GEPH && this != CFWG && this != LANTERN && this != URNETWORK
+        get() = this != GEPH && this != CFWG && this != LANTERN && this != URNETWORK &&
+            this != MASQUE && this != WIREGUARD && this != GOOL
 
     companion object {
         fun byId(id: String): Transport? = entries.firstOrNull { it.id == id }
