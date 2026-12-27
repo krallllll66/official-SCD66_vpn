@@ -249,7 +249,7 @@ object TorManager {
      * to.
      */
     fun chainArmed(context: Context): Boolean =
-        context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        TunnelEngine.isAvailable && context.getSharedPreferences("settings", Context.MODE_PRIVATE)
             .getBoolean(CHAIN_ARMED_PREF, CHAIN_ARMED_DEFAULT) &&
             isChainable(selectedMode(context))
 

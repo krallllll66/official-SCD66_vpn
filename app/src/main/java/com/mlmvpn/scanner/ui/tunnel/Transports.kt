@@ -229,12 +229,11 @@ enum class Transport(
     }
 
     /**
-     * Whether this transport runs on the tunnel core (libtunnelcore). Geph brings its own engine,
-     * so a core that failed to load on this phone is no reason to refuse it.
+     * No transport is refused for the missing tunnel core: MASQUE, WireGuard and WARP-on-WARP run
+     * on Aether, Psiphon on its official library and Tor on its own binary.
      */
     val needsTunnelCore: Boolean
-        get() = this != GEPH && this != CFWG && this != LANTERN && this != URNETWORK &&
-            this != MASQUE && this != WIREGUARD && this != GOOL
+        get() = false
 
     companion object {
         fun byId(id: String): Transport? = entries.firstOrNull { it.id == id }

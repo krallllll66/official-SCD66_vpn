@@ -103,6 +103,7 @@ object CoreConfig {
             // The picker used to save its choice without ever selecting the existing chain service.
             val psiphonOuter = text(CHAIN_OUTER_MODE_PREF, "direct")
             put("protocol", if (listenOverride == null && selected.equals("psiphon", true) &&
+                TunnelEngine.isAvailable &&
                 (psiphonOuter == CHAIN_OUTER_AUTO || psiphonOuter in CHAIN_OUTER_LADDER))
                 TunnelVpnService.CHAIN_PROTOCOL_MARKER else selected)
             // The app is VPN-mode only: the whole device is tunnelled and there is
