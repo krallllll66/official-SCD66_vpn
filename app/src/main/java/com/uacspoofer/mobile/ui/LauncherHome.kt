@@ -117,8 +117,8 @@ internal fun LauncherHome(
     val accent = colorsFor(state).accent
     val switcher = rememberEngineSwitcher()
     val font = homeLocalizedFont()
-    var pickerOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (pickerOpen) WallpaperPickerDialog { pickerOpen = false }
+    val pickerState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (pickerState.value) WallpaperPickerDialog { pickerState.value = false }
     val connected = state == ConnectionState.CONNECTED
     val busy = state == ConnectionState.CONNECTING || state == ConnectionState.DISCONNECTING
     Box(Modifier.fillMaxSize()) {
@@ -137,7 +137,7 @@ internal fun LauncherHome(
                 ) { Icon(Icons.Rounded.Menu, null, tint = UacColors.TextPrimary) }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable { pickerOpen = true },
+                    Modifier.size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable { pickerState.value = true },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Palette, null, tint = UacColors.TextPrimary) }
                 Spacer(Modifier.width(8.dp))
