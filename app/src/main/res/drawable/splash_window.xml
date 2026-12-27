@@ -1,4 +1,2 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_background" />
-    <item android:gravity="center" android:width="120dp" android:height="120dp" android:drawable="@drawable/ic_splash_scdcor" />
-</layer-list>
+<?xml version="1.0" encoding="utf-8"?>
+<color xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/splash_background" />

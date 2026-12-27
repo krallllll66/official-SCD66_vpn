@@ -11,6 +11,22 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.uacspoofer.mobile.vpn.TrafficStatsStore
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -124,7 +140,48 @@ internal fun EngineMode.subtitle(): String = when (this) {
     EngineMode.URNETWORK -> homeText("Provider network", "شبکه ارائه‌دهندگان")
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+private fun rateText(bytesPerSecond: Long): String = String.format(java.util.Locale.US, "%.1f", bytesPerSecond / 1_048_576.0)
+
+@Composable
+private fun StatusStrip(connected: Boolean, onSupport: () -> Unit, onWallpaper: () -> Unit) {
+    val stats by TrafficStatsStore.stats.collectAsState()
+    val green = Color(0xFF34C759)
+    val muted = Color(0xFFB9BDC2)
+    Row(
+        Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Shield, null, tint = if (connected) green else muted.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f)).clickable(onClick = onSupport)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Favorite, null, tint = Color(0xFFFF2D55), modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(homeText("Support", "حمایت"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.size(24.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).clickable(onClick = onWallpaper),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Palette, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.ArrowDownward, null, tint = if (connected) green else muted, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(rateText(stats.downloadBytesPerSecond), color = Color.White, fontSize = 13.sp)
+            Spacer(Modifier.width(10.dp))
+            Icon(Icons.Filled.ArrowUpward, null, tint = if (connected) green else muted, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(rateText(stats.uploadBytesPerSecond), color = Color.White, fontSize = 13.sp)
+        }
+    }
+}
+
 @Composable
 internal fun LauncherHome(
     state: ConnectionState,
@@ -140,120 +197,125 @@ internal fun LauncherHome(
     val connected = state == ConnectionState.CONNECTED
     val busy = state == ConnectionState.CONNECTING || state == ConnectionState.DISCONNECTING
     val sel = switcher.selected
-    val glowColor = if (connected) Color(0xFF34C759) else if (busy) Color(0xFFFF9F0A) else Color(0xFF0A84FF)
-    val widgetShape = RoundedCornerShape(26.dp)
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Column(
-        Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues()).padding(horizontal = 16.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding())
+            .windowInsetsPadding(
+                WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal),
+            ),
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(38.dp).frostedGlass(CircleShape).clickable(onClick = onMenuClick),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Menu, null, tint = Color.White) }
-            Spacer(Modifier.weight(1f))
-            Text("SCD66_vpn", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = font)
-            Spacer(Modifier.weight(1f))
-            Spacer(Modifier.size(38.dp))
-        }
+        StatusStrip(connected, { onOpenDestination(DrawerDestination.SUPPORT) }, { pickerState.value = true })
 
-        // Connection widget
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .shadow(10.dp, widgetShape, clip = false)
-                .frostedGlass(widgetShape)
-                .background(Brush.radialGradient(listOf(glowColor.copy(alpha = if (connected) 0.28f else 0.12f), Color.Transparent), radius = 700f))
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GradientMethodIcon(sel, 40.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(sel.displayName(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, fontFamily = font)
-                    Text(
-                        if (connected) homeText("Connected", "متصل") else if (busy) homeText("Connecting", "در حال اتصال") else homeText("Last method used", "آخرین روش استفاده‌شده"),
-                        color = Color.White.copy(alpha = 0.72f), fontSize = 12.5.sp, fontFamily = font,
-                    )
-                }
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected) Color(0xFF34C759) else if (busy) Color(0xFFFF9F0A) else Color(0xFF8E8E93)))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (connected) homeText("Connected", "متصل") else if (busy) homeText("Connecting", "در حال اتصال") else homeText("Off", "قطع"),
-                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = font,
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    if (connected) {
-                        TrafficStatsRow(accent = glowColor, compact = true, modifier = Modifier.fillMaxWidth())
-                    } else {
-                        Text(
-                            if (busy) homeText("Connecting…", "در حال برقراری اتصال…") else homeText("Your last method is ready; one tap connects it.", "آخرین روش شما آماده است؛ با یک لمس وصل شوید."),
-                            color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp, lineHeight = 20.sp, fontFamily = font,
-                        )
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Box(
-                    Modifier.size(64.dp).shadow(8.dp, CircleShape, clip = false).clip(CircleShape)
-                        .background(Brush.verticalGradient(if (connected) listOf(Color(0xFF3DDC6B), Color(0xFF1FA44A)) else if (busy) listOf(Color(0xFFFFB340), Color(0xFFE08600)) else listOf(Color(0xFF3AA0FF), Color(0xFF0A62E8))))
-                        .clickable(enabled = state != ConnectionState.DISCONNECTING, onClick = onPrimaryAction),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.PowerSettingsNew, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-            }
-        }
-
-        // Method icons
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 18.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp)) {
             val cols = 4
-            val gap = 10.dp
-            val cell = (maxWidth - gap * (cols - 1)) / cols
-            val tile = cell * 0.80f
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                EngineMode.entries.chunked(cols).forEach { rowModes ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        rowModes.forEach { mode ->
-                            val on = mode == sel && connected
-                            Column(
-                                Modifier.width(cell).clip(RoundedCornerShape(16.dp)).clickable { onOpenMethod(mode) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Box {
-                                    GradientMethodIcon(mode, tile)
-                                    if (on) Box(
-                                        Modifier.align(Alignment.TopStart).size(12.dp).clip(CircleShape)
-                                            .background(Color(0xFF0B0B0C)).padding(2.dp).clip(CircleShape).background(Color(0xFF34C759)),
-                                    )
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    mode.displayName(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center, fontFamily = font, maxLines = 2,
-                                    style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), androidx.compose.ui.geometry.Offset(0f, 1f), 4f)),
-                                )
-                            }
+            val rows = 6
+            val cellW = maxWidth / cols
+            val cellH = maxHeight / rows
+            val tile = minOf(cellH - 26.dp, cellW - 14.dp).coerceIn(40.dp, 64.dp)
+
+            // Connection widget: the first two rows
+            val widgetShape = RoundedCornerShape(26.dp)
+            val glow = if (connected) Color(0xFF34C759) else if (busy) Color(0xFFFF9F0A) else Color(0xFF0A84FF)
+            Box(Modifier.size(maxWidth, cellH * 2).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .shadow(10.dp, widgetShape, clip = false)
+                        .frostedGlass(widgetShape)
+                        .background(Brush.radialGradient(listOf(glow.copy(alpha = if (connected) 0.30f else 0.14f), Color.Transparent), radius = 600f))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GradientMethodIcon(sel, 40.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(sel.displayName(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, fontFamily = font)
+                            Text(
+                                if (connected) homeText("Connected", "متصل") else if (busy) homeText("Connecting", "در حال اتصال") else homeText("Last method used", "آخرین روش استفاده‌شده"),
+                                color = Color.White.copy(alpha = 0.72f), fontSize = 12.5.sp, maxLines = 1, fontFamily = font,
+                            )
+                        }
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected) Color(0xFF34C759) else if (busy) Color(0xFFFF9F0A) else Color(0xFF8E8E93)))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (connected) homeText("Connected", "متصل") else if (busy) homeText("Connecting", "در حال اتصال") else homeText("Off", "قطع"),
+                                color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, fontFamily = font,
+                            )
                         }
                     }
+                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            Text(
+                                if (connected) homeText("Protected through ${sel.displayName()}", "از طریق ${sel.displayName()} محافظت می‌شوی")
+                                else if (busy) homeText("Connecting…", "در حال برقراری اتصال…")
+                                else homeText("Your last method is ready; one tap connects it.", "آخرین روش شما آماده است؛ با یک لمس وصل شوید."),
+                                color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp, lineHeight = 20.sp, fontFamily = font,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            Modifier.size(64.dp).shadow(8.dp, CircleShape, clip = false).clip(CircleShape)
+                                .background(Brush.verticalGradient(if (connected) listOf(Color(0xFF3DDC6B), Color(0xFF1FA44A)) else if (busy) listOf(Color(0xFFFFB340), Color(0xFFE08600)) else listOf(Color(0xFF3AA0FF), Color(0xFF0A62E8))))
+                                .clickable(enabled = state != ConnectionState.DISCONNECTING, onClick = onPrimaryAction),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Filled.PowerSettingsNew, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    }
+                    if (connected) {
+                        Spacer(Modifier.height(6.dp))
+                        TrafficStatsRow(accent = glow, compact = true, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
+            // Method icons from the third row on
+            EngineMode.entries.forEachIndexed { i, mode ->
+                val row = 2 + i / cols
+                val col = i % cols
+                val visualCol = if (rtl) cols - 1 - col else col
+                val on = mode == sel && connected
+                Column(
+                    Modifier.absoluteOffset(x = cellW * visualCol, y = cellH * row).size(cellW, cellH)
+                        .clip(RoundedCornerShape(16.dp)).clickable { onOpenMethod(mode) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box {
+                        GradientMethodIcon(mode, tile)
+                        if (on) Box(
+                            Modifier.align(Alignment.TopStart).size(12.dp).clip(CircleShape)
+                                .background(Color(0xFF0B0B0C)).padding(2.dp).clip(CircleShape).background(Color(0xFF34C759)),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        mode.displayName(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center, fontFamily = font, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), androidx.compose.ui.geometry.Offset(0f, 1f), 4f)),
+                    )
                 }
             }
         }
 
         // Dock
-        val dockShape = RoundedCornerShape(30.dp)
-        Row(
-            Modifier.padding(bottom = 8.dp, top = 6.dp).fillMaxWidth().frostedGlass(dockShape).padding(vertical = 12.dp, horizontal = 10.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DockIcon(Icons.Filled.Settings, Color(0xFF8E8E93), 54.dp) { onOpenDestination(DrawerDestination.SETTINGS) }
-            DockIcon(Icons.Filled.Description, Color(0xFF30B0C7), 54.dp) { onOpenDestination(DrawerDestination.LIVE_LOGS) }
-            DockIcon(Icons.Filled.Palette, Color(0xFFAF52DE), 54.dp) { pickerState.value = true }
-            DockIcon(Icons.Filled.Favorite, Color(0xFFFF375F), 54.dp) { onOpenDestination(DrawerDestination.SUPPORT) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val dockShape = RoundedCornerShape(30.dp)
+            Row(
+                Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp).widthIn(max = 560.dp).fillMaxWidth()
+                    .frostedGlass(dockShape).padding(vertical = 12.dp, horizontal = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DockIcon(Icons.Filled.Settings, Color(0xFF8E8E93), 56.dp) { onOpenDestination(DrawerDestination.SETTINGS) }
+                DockIcon(Icons.Filled.Description, Color(0xFF30B0C7), 56.dp) { onOpenDestination(DrawerDestination.LIVE_LOGS) }
+                DockIcon(Icons.Filled.Menu, Color(0xFFAF52DE), 56.dp) { onMenuClick() }
+                DockIcon(Icons.Filled.Favorite, Color(0xFFFF375F), 56.dp) { onOpenDestination(DrawerDestination.SUPPORT) }
+            }
         }
     }
 }
