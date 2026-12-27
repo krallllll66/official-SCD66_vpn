@@ -316,7 +316,7 @@ object TunnelController {
                         }
                     }
                     MyVpnService.Phase.FAILED -> _state.update {
-                        it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = AetherEngine.state.value.error)
+                        it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = AetherEngine.get(app).state.value.error)
                     }
                     MyVpnService.Phase.IDLE -> if (seen) {
                         _state.update { it.copy(stage = TunnelStage.STOPPED, active = null, connectedAt = 0L) }
