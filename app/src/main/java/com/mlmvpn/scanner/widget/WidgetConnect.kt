@@ -70,7 +70,7 @@ object WidgetConnect {
             val coreMissing = when (method) {
                 "warp" -> !com.mlmvpn.core.warp.CfWarpEngine.available(app)
                 "geph" -> !com.mlmvpn.core.geph.GephEngine.available(app)
-                "lantern" -> !com.mlmvpn.core.lantern.LanternEngine.available(app)
+                "lantern" -> false
                 else -> false
             }
             if (coreMissing) return Ready.Setup(tr("هستهٔ این روش هنوز نصب نشده؛ از صفحهٔ خودش نصبش کنید", "This method's core is not installed yet; install it from its page"))

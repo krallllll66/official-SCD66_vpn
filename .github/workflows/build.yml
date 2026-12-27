@@ -1,8 +1,6 @@
 name: Build SCD66 VPN APK
 on:
   workflow_dispatch:
-  push:
-    branches: [next]
 jobs:
   build:
     runs-on: ubuntu-24.04

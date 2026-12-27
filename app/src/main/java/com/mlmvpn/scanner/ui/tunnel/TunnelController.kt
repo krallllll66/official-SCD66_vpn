@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -242,6 +243,10 @@ object TunnelController {
                 startAether(app, transport, aether)
                 return@launch
             }
+            if (transport == Transport.LANTERN && !com.mlmvpn.core.lantern.LanternEngine.available(app)) {
+                startLanternSub(app)
+                return@launch
+            }
             val config = withContext(Dispatchers.IO) { CoreConfig.json(app, transport.value) }
             com.mlmvpn.scanner.utils.SafeStart.service(app, 
                 Intent(app, TunnelVpnService::class.java).apply {
@@ -323,6 +328,40 @@ object TunnelController {
                     }
                 }
             }
+        }
+    }
+
+    /** Tries the subscription's servers one by one until one carries traffic. Ends like an Aether session. */
+    private fun startLanternSub(app: Context) {
+        aetherWatch = scope.launch {
+            val port = com.mlmvpn.scanner.utils.LocalPort.get(app)
+            val configs = withContext(Dispatchers.IO) { LanternSub.configs(app, port) }
+            for ((i, config) in configs.withIndex()) {
+                _state.update { it.copy(stage = TunnelStage.STARTING, message = "${i + 1}/${configs.size}") }
+                MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
+                com.mlmvpn.scanner.utils.SafeStart.service(
+                    app, Intent(app, MyVpnService::class.java).putExtra("NODE_URI", config)
+                )
+                val phase = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                    MyVpnService.connectionPhaseFlow.first {
+                        it == MyVpnService.Phase.CONNECTED || it == MyVpnService.Phase.FAILED
+                    }
+                }
+                if (phase != MyVpnService.Phase.CONNECTED ||
+                    !withContext(Dispatchers.IO) { LanternSub.carries(port) }) continue
+                Transport.rememberWorking(app, Transport.LANTERN)
+                com.mlmvpn.scanner.data.LastEngine.recordTunnel(app, Transport.LANTERN.id)
+                _state.update {
+                    it.copy(stage = TunnelStage.RUNNING, connectedAt = System.currentTimeMillis(), message = null)
+                }
+                MyVpnService.connectionPhaseFlow.first { it == MyVpnService.Phase.IDLE || it == MyVpnService.Phase.FAILED }
+                _state.update { it.copy(stage = TunnelStage.STOPPED, active = null, connectedAt = 0L) }
+                return@launch
+            }
+            com.mlmvpn.scanner.utils.SafeStart.service(
+                app, Intent(app, MyVpnService::class.java).apply { action = "STOP" }
+            )
+            _state.update { it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = "Lantern: 0/${configs.size}") }
         }
     }
 
