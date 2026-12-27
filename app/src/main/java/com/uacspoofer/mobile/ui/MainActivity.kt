@@ -18,6 +18,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -124,7 +125,9 @@ class MainActivity : ComponentActivity() {
             val splashDone = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             UacSniSpooferTheme {
                 TvFocusProvider {
-                  androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                  val winSize = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+                  androidx.compose.runtime.CompositionLocalProvider(LocalWindowSizePx provides winSize.value) {
+                  androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).onSizeChanged { winSize.value = it }) {
                     HomeWallpaper(Wallpapers.current, Wallpapers.blur)
                     MainScreen(
                         state = state,
@@ -135,6 +138,7 @@ class MainActivity : ComponentActivity() {
                         onCloseApp = { closeAppFromBack(state) },
                     )
                     if (!splashDone.value) WolfSplash(onFinished = { splashDone.value = true })
+                  }
                   }
                 }
             }
