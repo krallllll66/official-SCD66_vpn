@@ -23,6 +23,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -177,9 +178,9 @@ import com.uacspoofer.mobile.vpn.LanShareStatus
 import com.uacspoofer.mobile.vpn.MonthlyTrafficStore
 import com.uacspoofer.mobile.vpn.UacQuickSettingsTileService
 
-private val SettingsGroupShape = RoundedCornerShape(20.dp)
+private val SettingsGroupShape = RoundedCornerShape(22.dp)
 private val SettingsGroupColor get() = UacColors.SettingsSurface
-private val SettingsRowTextInset = 58.dp
+private val SettingsRowTextInset = 57.dp
 
 private enum class SettingsSection(val icon: ImageVector) {
     CONNECTION(Icons.Outlined.VpnKey),
@@ -408,17 +409,15 @@ private fun SettingsPageHeader(
                 Text(
                     homeText("General settings", "تنظیمات کلی"),
                     modifier = Modifier.weight(1f).semantics { heading() },
-                    color = UacColors.TextPrimary,
-                    fontSize = 26.sp,
+                    color = Color.White,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 35.sp,
+                    lineHeight = 40.sp,
                 )
                 IconButton(
                     onClick = onMenuClick,
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(SettingsGroupColor, CircleShape)
-                        .border(1.dp, UacColors.CardBorder, CircleShape)
+                        .frostedGlass(CircleShape)
                         .openDrawerOnDpadLeft(onMenuClick),
                 ) {
                     Icon(
@@ -431,9 +430,7 @@ private fun SettingsPageHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(SettingsGroupColor)
-                    .border(1.dp, UacColors.CardBorder, shape)
+                    .frostedGlass(shape)
                     .padding(horizontal = 4.dp, vertical = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -1328,38 +1325,14 @@ private fun SettingsGroup(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             title,
-            color = UacColors.TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 23.sp,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp).semantics { heading() },
+            color = Color.White.copy(alpha = 0.62f),
+            fontSize = 13.sp,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 7.dp).semantics { heading() },
         )
-        val glass = UacThemeState.theme == AppTheme.GLASS
-        val cyan = UacThemeState.palette.neonCyan
-        val violet = UacThemeState.palette.neonViolet
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(SettingsGroupShape)
-                .background(
-                    if (glass) {
-                        Brush.linearGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.17f),
-                                Color.White.copy(alpha = 0.06f),
-                                cyan.copy(alpha = 0.10f),
-                            ),
-                        )
-                    } else {
-                        Brush.linearGradient(listOf(SettingsGroupColor, SettingsGroupColor))
-                    },
-                )
-                .border(
-                    1.dp,
-                    if (glass) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), cyan.copy(alpha = 0.45f), violet.copy(alpha = 0.55f)))
-                    else Brush.linearGradient(listOf(UacColors.Divider, UacColors.Divider)),
-                    SettingsGroupShape,
-                )
+                .frostedGlass(SettingsGroupShape)
                 .animateContentSize(),
             content = content,
         )
@@ -1389,7 +1362,7 @@ private fun SettingsToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+                .padding(start = 8.dp, end = 12.dp, top = 0.dp, bottom = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -1398,8 +1371,8 @@ private fun SettingsToggleRow(
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button, onClickLabel = detailsAction) { expanded = !expanded }
-                    .defaultMinSize(minHeight = 60.dp)
-                    .padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    .defaultMinSize(minHeight = 44.dp)
+                    .padding(start = 8.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsRowIcon(icon, enabled)
@@ -1407,16 +1380,13 @@ private fun SettingsToggleRow(
                 Column(Modifier.weight(1f)) {
                     Text(
                         title,
-                        color = UacColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 22.sp,
+                        color = Color.White,
+                        fontSize = 16.sp,
                     )
                     Text(
                         homeLatinDigits(summary),
                         color = statusColor,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 12.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1426,25 +1396,21 @@ private fun SettingsToggleRow(
                     modifier = Modifier.size(22.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                        contentDescription = null,
-                        tint = UacColors.TextSecondary.copy(alpha = 0.72f),
-                        modifier = Modifier.size(18.dp),
-                    )
+                    
                 }
             }
             if (onCheckedChange != null) {
                 Switch(
                     checked = enabled,
                     onCheckedChange = onCheckedChange,
-                    modifier = Modifier.semantics { contentDescription = title },
+                    modifier = Modifier.scale(0.85f).semantics { contentDescription = title },
                     colors = SwitchDefaults.colors(
-                        checkedTrackColor = UacColors.ConnectedGreen,
+                        checkedTrackColor = Color(0xFF0A84FF),
                         checkedThumbColor = Color.White,
-                        uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
+                        uncheckedTrackColor = Color(0xFF39393D),
                         uncheckedThumbColor = Color.White.copy(alpha = 0.88f),
-                        uncheckedBorderColor = Color.Transparent,
+                        uncheckedBorderColor = Color(0xFF39393D),
+                        checkedBorderColor = Color(0xFF0A84FF),
                     ),
                 )
             }
@@ -1483,8 +1449,8 @@ internal fun SettingsNavRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
-                .defaultMinSize(minHeight = 66.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .defaultMinSize(minHeight = 44.dp)
+                .padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SettingsRowIcon(icon, enabled = false)
@@ -1492,22 +1458,19 @@ internal fun SettingsNavRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    color = UacColors.TextPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 22.sp,
+                    color = Color.White,
+                    fontSize = 16.sp,
                 )
                 Text(
                     homeLatinDigits(summary),
-                    color = UacColors.TextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    color = Color.White.copy(alpha = 0.62f),
+                    fontSize = 12.sp,
                 )
             }
             Icon(
                 actionIcon,
                 contentDescription = null,
-                tint = UacColors.TextSecondary.copy(alpha = 0.7f),
+                tint = Color.White.copy(alpha = 0.32f),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -1584,14 +1547,15 @@ private fun QuickSettingsTileRow(
 
 @Composable
 private fun SettingsRowIcon(icon: ImageVector, enabled: Boolean) {
-    val tint = if (enabled) UacColors.ConnectedGreen else UacColors.TextSecondary
+    val tint = if (enabled) Color(0xFF32D74B) else Color(0xFF0A84FF)
     Box(
         modifier = Modifier
-            .size(32.dp)
-            .background(tint.copy(alpha = 0.13f), RoundedCornerShape(9.dp)),
+            .size(29.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color.White, 0.10f), androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.10f)))),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -1600,9 +1564,9 @@ private fun SettingsHairline() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = SettingsRowTextInset, end = 14.dp)
-            .height(1.dp)
-            .background(UacColors.DividerOverride.orDefault(Color.White.copy(alpha = 0.07f))),
+            .padding(start = SettingsRowTextInset)
+            .height(0.5.dp)
+            .background(Color.White.copy(alpha = 0.13f)),
     )
 }
 

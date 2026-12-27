@@ -54,6 +54,14 @@ internal fun ToolPageBackground(
     accent: Color,
     content: @Composable () -> Unit,
 ) {
+    // mlm style: pages sit directly on the wallpaper (drawn once by MainActivity)
+    Box(modifier = Modifier.fillMaxSize()) {
+        content()
+    }
+}
+
+@Composable () -> Unit,
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
