@@ -53,7 +53,17 @@ import com.mlmvpn.scanner.utils.S
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
     private const val REPO = "krallllll66/official-SCD66_vpn"
-    private const val API_URL = "https://api.github.com/repos/$REPO/releases/latest"
+    private const val API_URL = "https://api.github.com/repos/$REPO/releases?per_page=30"
+
+    /** Releases of this app only: the repository also holds those of the older SCD-COR app. */
+    private const val TAG_PREFIX = "scd66-next-"
+
+    private fun ourRelease(body: String): JSONObject? {
+        val list = org.json.JSONArray(body)
+        return (0 until list.length()).map { list.getJSONObject(it) }
+            .filter { !it.optBoolean("draft") && it.optString("tag_name").startsWith(TAG_PREFIX) }
+            .maxByOrNull { it.optString("tag_name").removePrefix(TAG_PREFIX).toIntOrNull() ?: 0 }
+    }
 
     private const val PREFS = "app_settings"
     private const val KEY_AUTO_WIFI = "update_auto_download_wifi"
@@ -125,7 +135,7 @@ object UpdateChecker {
             client(context).newCall(okhttp3.Request.Builder().url(API_URL)
                 .header("Accept", "application/vnd.github+json").get().build()).execute().use { r ->
                 if (!r.isSuccessful) return@use null
-                val o = org.json.JSONObject(r.body?.string().orEmpty())
+                val o = ourRelease(r.body?.string().orEmpty()) ?: return@use null
                 val body = o.optString("body")
                 if (body.isBlank()) null
                 else ReleaseNotes(o.optString("tag_name"), o.optString("name"), body, o.optString("published_at"))
@@ -171,7 +181,7 @@ object UpdateChecker {
                 val req = Request.Builder()
                     .url(API_URL)
                     .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "mlmvpn-android")
+                    .header("User-Agent", "scd66vpn-android")
                     .get()
                     .build()
                 client(context).newCall(req).execute().use { resp ->
@@ -184,8 +194,9 @@ object UpdateChecker {
                         _state.value = State.Failed(S(R.string.update_check_failed))
                         return@withContext
                     }
-                    val json = JSONObject(body)
-                    val tag = json.optString("tag_name", "").removePrefix("v").removePrefix("V")
+                    val json = ourRelease(body) ?: JSONObject()
+                    val tag = json.optString("tag_name", "").takeIf { it.isNotBlank() }
+                        ?.let { "1.3." + it.removePrefix(TAG_PREFIX) }.orEmpty()
                     val current = context.packageManager
                         .getPackageInfo(context.packageName, 0).versionName
                     if (tag.isBlank() || current == null) {
