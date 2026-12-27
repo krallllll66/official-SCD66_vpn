@@ -60,40 +60,6 @@ internal fun ToolPageBackground(
     }
 }
 
-@Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        UacColors.BackgroundTop,
-                        UacColors.BackgroundMiddle,
-                        UacColors.BackgroundBottom,
-                    ),
-                ),
-            ),
-    ) {
-        val pal = com.uacspoofer.mobile.ui.theme.UacThemeState.palette
-        if (com.uacspoofer.mobile.ui.theme.UacThemeState.theme == com.uacspoofer.mobile.ui.theme.AppTheme.GLASS) {
-            GlassBackdropLayers()
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.075f), Color.Transparent),
-                            radius = 760f,
-                        ),
-                    ),
-            )
-        }
-        content()
-    }
-}
-
 @Composable
 internal fun ToolPageScaffold(
     accent: Color,
