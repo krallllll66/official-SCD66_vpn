@@ -1,4 +1,7 @@
-# SCD-COR
+# SCD66 VPN
 
-Android VPN app with several connection methods (Xray, Tor, PoW, Direct, Foxy, URnetwork).
-Built from UAC SNI Spoofer (AGPL-3.0, Floxu1). License headers and third-party notices are kept.
+Android VPN app, built on [mlmvpn](https://github.com/mlmvpn/mlmvpn_android) (original developer: mlmvpn). GPL-3.0, see `LICENSE` and `NOTICE.md`.
+
+Telegram: [@SD66Ni](https://t.me/SD66Ni)
+
+The previous SCD-COR app is in branch `scd-cor-legacy`.

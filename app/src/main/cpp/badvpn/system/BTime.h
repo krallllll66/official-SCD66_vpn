@@ -56,9 +56,13 @@ typedef int64_t btime_t;
 #define BTIME_MIN INT64_MIN
 
 struct _BTime_global {
-    #ifndef NDEBUG
+    // Present in release as well as debug, unlike upstream.
+    //
+    // It is not only an assertion aid here: BTime_Init reads it to decide
+    // whether the clock base has already been taken, and that has to behave the
+    // same way in both builds or a bug only reachable in one of them is exactly
+    // the kind that ships. See BTime_Init.
     int initialized; // initialized statically
-    #endif
     #if defined(BADVPN_USE_WINAPI)
     LARGE_INTEGER start_time;
     #elif defined(BADVPN_EMSCRIPTEN)
@@ -73,8 +77,25 @@ extern struct _BTime_global btime_global;
 
 static void BTime_Init (void)
 {
-    ASSERT(!btime_global.initialized)
-    
+    // badvpn is designed as a single-shot process entry point, but the Psiphon
+    // JNI wrapper calls run() - and therefore this function - on every
+    // connect/disconnect cycle. There is no BTime_Free to undo it, so upstream's
+    // ASSERT(!btime_global.initialized) aborts the whole process the second time
+    // a tunnel is raised. That is the SIGABRT seen on the tun2socks thread three
+    // frames below runTun2SocksNative: not a race, not a bad file descriptor,
+    // simply the second connection of the session.
+    //
+    // BLog does not have the problem because run() ends with BLog_Free, which
+    // clears its flag. The clock base has no teardown at all, so short-circuit
+    // instead - the same fix BNetwork_GlobalInit already carries in this fork.
+    //
+    // Keeping the first base rather than re-reading it is also the correct
+    // choice: btime_gettime is relative to it, and moving it under a live
+    // reactor would jump every timer.
+    if (btime_global.initialized) {
+        return;
+    }
+
     #if defined(BADVPN_USE_WINAPI)
     
     ASSERT_FORCE(QueryPerformanceCounter(&btime_global.start_time))
@@ -100,10 +121,8 @@ static void BTime_Init (void)
     }
     
     #endif
-    
-    #ifndef NDEBUG
+
     btime_global.initialized = 1;
-    #endif
 }
 
 static btime_t btime_gettime (void)

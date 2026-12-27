@@ -1,10 +1,11 @@
 # Notices
 
-SCD-COR is a derivative work and keeps the notices its sources require.
+SCD66 VPN is a modified version of **mlmvpn_android**.
 
-- **UAC SNI Spoofer** (Floxu1, AGPL-3.0): the application base. Its license headers stay in the files.
-- **URnetwork SDK** (github.com/urnetwork/sdk, MPL-2.0): used unmodified inside `core/urnetwork`.
-- `core/urnetwork` (the small Go program around the SDK) is adapted from a GPL-3.0 Android project
-  (github.com/mlmvpn/mlmvpn_android). GPL-3.0 requires this credit and the source of the adapted files to stay available;
-  this repository is that source.
-- Foxy transport: MSN-GUARD (AGPL-3.0).
+**Original developer: mlmvpn** — https://github.com/mlmvpn (GPL-3.0 with the attribution term in `LICENSE`).
+
+Changes (December 2026): renamed to SCD66 VPN, Gereh messenger removed, accounts and links changed.
+
+- Cores taken from the previous SCD66 app (`libaether`: AGPL-3.0, CluvexStudio; `libtor`, `libwebtunnel`: The Tor Project).
+  Their sources and notices are in branch `scd-cor-legacy`.
+- Cores downloaded at build time are listed in `scripts/fetch-cores.sh`.

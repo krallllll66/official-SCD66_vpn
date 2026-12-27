@@ -1,37 +1,35 @@
-# UAC Direct integration additions.
-# Copyright (c) 2026 Floxu1 (behroozuac) - UAC Direct contributions only.
-# SPDX-License-Identifier: AGPL-3.0-only
-# The license identifier and additional terms cover UAC Direct contributions only.
-# Additional terms: core/direct/NOTICE.md (repository root; AGPL-3.0 sections 7(b), 7(c)).
-# Pre-existing and third-party authorship, rights, and licenses are preserved.
-
 cmake_minimum_required(VERSION 3.22.1)
-project(uac_pow_native)
+project(tunneljni CXX C)
 
-set(UAC_JNI_LIBS "${CMAKE_CURRENT_LIST_DIR}/../jniLibs" CACHE PATH "UAC prebuilt native libraries")
-set(AETHER_SO "${UAC_JNI_LIBS}/${ANDROID_ABI}/libaether.so")
+# The tunnel core is built separately by native/build-engine.ps1 and dropped
+# into jniLibs; here it is only referenced so the shim can link against it.
+# IMPORTED means "already built, do not try to compile it".
+add_library(tunnelcore SHARED IMPORTED)
+set_target_properties(tunnelcore PROPERTIES
+    IMPORTED_LOCATION
+    ${CMAKE_CURRENT_LIST_DIR}/../jniLibs/${ANDROID_ABI}/libtunnelcore.so)
 
-if(EXISTS "${AETHER_SO}")
-    add_library(aether SHARED IMPORTED)
-    set_target_properties(aether PROPERTIES
-        IMPORTED_LOCATION "${AETHER_SO}"
-        IMPORTED_NO_SONAME TRUE)
+add_library(tunneljni SHARED tunnel_jni.cpp)
 
-    add_library(aether_jni SHARED aether_jni.cpp)
-    target_link_options(aether_jni PRIVATE
-        "-Wl,-z,max-page-size=16384"
-        "-Wl,-z,common-page-size=16384")
-    find_library(log-lib log)
-    target_link_libraries(aether_jni aether ${log-lib})
-endif()
+# log is not used yet but every NDK target links it in practice; keeping it here
+# means adding a __android_log_print while debugging needs no build change.
+find_library(log-lib log)
 
-set(DIRECT_SO "${UAC_JNI_LIBS}/${ANDROID_ABI}/libDirect.so")
-if(EXISTS "${DIRECT_SO}")
-    add_library(Direct SHARED IMPORTED)
-    set_target_properties(Direct PROPERTIES IMPORTED_LOCATION "${DIRECT_SO}")
-    add_library(direct_jni SHARED "${CMAKE_CURRENT_LIST_DIR}/../../../../core/direct/android/jni.cpp")
-    target_link_options(direct_jni PRIVATE
-        "-Wl,-z,max-page-size=16384"
-        "-Wl,-z,common-page-size=16384")
-    target_link_libraries(direct_jni PRIVATE Direct)
-endif()
+target_link_libraries(tunneljni tunnelcore ${log-lib})
+
+# Android 15 can run with 16 KB memory pages. A shared library whose LOAD
+# segments are aligned to the older 4 KB cannot be mapped on such a device, so
+# every .so in the APK has to be linked with the larger alignment. NDK r28 does
+# this by default; asking for it explicitly keeps the result the same whichever
+# NDK Gradle picks.
+target_link_options(tunneljni PRIVATE
+    "-Wl,-z,max-page-size=16384"
+    "-Wl,-z,common-page-size=16384")
+
+# badvpn tun2socks (lwIP TCP/IP stack in userspace) -> libtun2socks.so.
+#
+# This is the path for transports that hand us a local SOCKS5 port rather than
+# driving the tun themselves. lwIP terminates TCP in userspace and udpgw carries
+# UDP, which is what makes QUIC and games work; a hand-written stack that only
+# forwarded port 53 would not.
+add_subdirectory(badvpn)

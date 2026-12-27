@@ -118,9 +118,9 @@ struct {
     int udpgw_max_connections;
     int udpgw_connection_buffer_size;
     int udpgw_transparent_dns;
-    // Accept only DNS (destination port 53) into udpgw. Used on the Tor path,
-    // where non-DNS UDP can never be delivered but would still claim one of
-    // the 256 never-expiring udpgw connection slots (see
+    // MSN-GUARD: accept only DNS (destination port 53) into udpgw. Used on the
+    // Tor path, where non-DNS UDP can never be delivered but would still claim
+    // one of the 256 never-expiring udpgw connection slots (see
     // process_device_udp_packet below).
     int udpgw_dns_only;
 
@@ -1433,9 +1433,9 @@ int process_device_udp_packet (uint8_t *data, int data_len)
         } break;
     }
     
-    // On Tor, udpgw carries DNS only. Everything else (QUIC, NTP, STUN...)
-    // could never be delivered through Tor anyway — the SOCKS front discards
-    // it — yet each new flow used to claim one of the 256 never-expiring
+    // MSN-GUARD: on Tor, udpgw carries DNS only. Everything else (QUIC, NTP,
+    // STUN...) could never be delivered through Tor anyway — the SOCKS front
+    // discards it — yet each new flow used to claim one of the 256 never-expiring
     // conids until the table saturated and DNS replies started landing on
     // rebinded conids ("wrong remote address"), killing name resolution
     // mid-session under load. Drop such packets here instead of feeding them to
@@ -2068,7 +2068,13 @@ err_t client_sent_func (void *arg, struct tcp_pcb *tpcb, u16_t len)
     ASSERT(client->socks_up)
     ASSERT(len > 0)
     ASSERT(len <= client->socks_recv_tcp_pending)
-    
+
+    // lwIP has been seen acknowledging more than this client queued (the assertion above fired in
+    // the field). Never let the count go negative: a negative count is never "all confirmed".
+    if (len > client->socks_recv_tcp_pending) {
+        len = client->socks_recv_tcp_pending;
+    }
+
     // decrement pending
     client->socks_recv_tcp_pending -= len;
     

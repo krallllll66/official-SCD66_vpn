@@ -1,85 +1,81 @@
--keep class org.torproject.jni.TorService {
-    *;
-}
--keep class com.uacspoofer.mobile.engine.tor.HevSocks5Tunnel {
-    *;
-}
+# ============================================================================
+# R8 / ProGuard rules — conservative: shrink unused LIBRARY code (androidx,
+# compose, okhttp, gson internals, etc.) while keeping ALL app code and the
+# native Xray core fully intact, so runtime behavior is unchanged.
+# ============================================================================
 
-# -repackageclasses 'a.b.c'
--allowaccessmodification
--overloadaggressively
+# --- Keep the entire app (no obfuscation/removal of our own classes) --------
+# App code is small compared to libraries; keeping it removes almost all risk
+# of reflection/JNI/Gson breakage while libraries still get shrunk.
+-keep class com.mlmvpn.** { *; }
+-keep class com.therealaleph.** { *; }
+-keepclassmembers class com.mlmvpn.** { *; }
 
-# Preserve native JNI methods
--keepclasseswithmembernames class * {
-    native <methods>;
-}
-
-# Preserve Android Services and VpnService
--keep public class * extends android.app.Service
--keep public class * extends android.net.VpnService
-
-# Keep Go / native core / tun2socks / v2ray packages if used
+# --- Native Xray core (also declared by the AAR's own consumer rules) -------
 -keep class go.** { *; }
 -keep class libv2ray.** { *; }
--keep class tun2socks.** { *; }
--keep class androidx.core.** { *; }
--dontwarn go.**
--dontwarn libv2ray.**
--dontwarn tun2socks.**
 
-# Keep entire internal application classes, methods, and fields
--keep class com.uacspoofer.mobile.** { *; }
--keepclassmembers class com.uacspoofer.mobile.** { *; }
+# Windscribe's Scapix JNI peers and callbacks are instantiated by libwsnet.so.
+-keep class com.wsnet.** { *; }
+-keep class com.scapix.** { *; }
+-keep class com.windscribe.vpn.backend.openvpn.WSTunnelLib { *; }
 
-# Preserve annotations and type signatures for serialization/reflection
--keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+# --- OpenVPN core (VPN Gate feature) ----------------------------------------
+# net.openvpn.ovpn3.* is SWIG-generated: libovpn3.so instantiates these classes
+# and invokes their methods by name from C++, so R8 must not rename or drop any
+# of it. com.tim.** carries the service/config/Parcelable layer, plus
+# DefaultVpnServiceNotification which is constructed reflectively from the class
+# name string VpnGateEngine passes across to the :openvpn process.
+-keep class net.openvpn.ovpn3.** { *; }
+-keep class com.tim.** { *; }
+-dontwarn com.tim.**
 
-# Keep JSON serialization models (Gson, Moshi, Kotlinx)
--keepclassmembers class * {
-    @com.google.gson.annotations.SerializedName <fields>;
+# --- JNI native methods -----------------------------------------------------
+-keepclasseswithmembernames class * { native <methods>; }
+
+# --- SoftEther SSL-VPN client (vendored kittoku.mvc, Apache-2.0) ------------
+# Kept unobfuscated so its stack traces stay readable: this is protocol code where the only
+# practical diagnosis is the exact class and line an exception came from, and R8's renaming
+# turned those into "h2.b.a(SourceFile:640)".
+-keep class kittoku.** { *; }
+
+# --- Reflection-friendly attributes (Gson, coroutines, generics) ------------
+# SourceFile + LineNumberTable keep release stack traces usable.
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod, Exceptions, SourceFile, LineNumberTable
+
+# --- Enums (valueOf / values used reflectively) -----------------------------
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
 }
 
-# Keep Parcelable and Serializable implementations
--keep class * implements android.os.Parcelable {
-    public static final android.os.Parcelable$Creator *;
+# --- Parcelable / Serializable ----------------------------------------------
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
 }
--keepnames class * implements java.io.Serializable
--keepclassmembers class * implements java.io.Serializable {
-    static final long serialVersionUID;
-    private static final java.io.ObjectStreamField[] serialPersistentFields;
-    !static !transient <fields>;
-    private void writeObject(java.io.ObjectOutputStream);
-    private void readObject(java.io.ObjectInputStream);
-    java.lang.Object writeReplace();
-    java.lang.Object readResolve();
-}
+-keepclassmembers class * implements java.io.Serializable { *; }
 
-# --- SCD-COR: Foxy transport (netty H2, conscrypt, bouncycastle, okhttp) uses reflection/JNI ---
--keep class io.netty.** { *; }
--dontwarn io.netty.**
--keep class org.conscrypt.** { *; }
--dontwarn org.conscrypt.**
--keep class org.bouncycastle.** { *; }
--dontwarn org.bouncycastle.**
--keep class okhttp3.** { *; }
--keep class okio.** { *; }
+# --- Gson (uses generic type info + no-arg construction) --------------------
+-keep class com.google.gson.** { *; }
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+
+# --- OkHttp / Okio (ship their own rules; silence platform warnings) --------
 -dontwarn okhttp3.**
 -dontwarn okio.**
--keep class androidx.security.crypto.** { *; }
--keep class com.google.crypto.tink.** { *; }
--dontwarn com.google.errorprone.annotations.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# --- ZXing (QR) -------------------------------------------------------------
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**
+
+# --- Misc: don't fail on unresolved optional references ---------------------
+-dontwarn go.**
+-dontwarn libv2ray.**
 -dontwarn javax.annotation.**
--dontwarn org.apache.log4j.**
--dontwarn org.apache.logging.log4j.**
--dontwarn org.slf4j.**
--dontwarn reactor.blockhound.**
--dontwarn sun.security.**
--dontwarn com.jcraft.jzlib.**
--dontwarn com.ning.compress.**
--dontwarn com.github.luben.zstd.**
--dontwarn lzma.sdk.**
--dontwarn net.jpountz.**
--dontwarn org.eclipse.jetty.**
--dontwarn io.netty.internal.tcnative.**
--dontwarn com.google.api.client.**
--dontwarn org.joda.time.**
+# The native OpenVPN adapter calls these callbacks and JNI entry points by name.
+-keep class com.mlmvpn.scanner.openvpn.OpenVpnNative { *; }
+-keepclassmembers class com.mlmvpn.scanner.openvpn.OpenVpnService$Session { *; }
