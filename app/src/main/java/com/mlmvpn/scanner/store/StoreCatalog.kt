@@ -185,10 +185,15 @@ object StoreCatalog {
             id = "gst", kind = StoreKind.ENGINE,
             titleFa = "هستهٔ تونل گوگل اسکریپت", titleEn = "Google Script tunnel core",
             subtitleFa = "گوگل اسکریپت", subtitleEn = "Google Script",
-            developer = "SCD66 VPN", repo = "mlmvpn/mlmvpn_android",
-            source = StoreSource.Channel,
+            developer = "therealaleph", repo = "therealaleph/MasterHttpRelayVPN-RUST",
+            source = StoreSource.GithubRelease(
+                repo = "therealaleph/MasterHttpRelayVPN-RUST",
+                assetFor = { abi -> if (abi == "arm64-v8a") "mhrv-rs-android-arm64-v8a-v{v}.apk" else null },
+                format = "zip",
+                extract = mapOf("lib/arm64-v8a/libmhrv_rs.so" to "libmhrv_rs.so"),
+            ),
             icon = StoreIcon(Icons.Default.Bolt, Red, imageRes = R.drawable.ic_app_gscript),
-            engine = EngineSpec(libs = listOf("libmhrv_rs.so"), mode = EngineSpec.Mode.JNI),
+            engine = EngineSpec(libs = listOf("libmhrv_rs.so"), mode = EngineSpec.Mode.JNI, shipped = "1.9.38"),
         ),
         // ── what Android does not let an app swap at runtime ──
         StoreItem(

@@ -359,7 +359,7 @@ object StoreManager {
 
     private fun resolveRelease(context: Context, item: StoreItem, s: StoreSource.GithubRelease): StoreCandidate? {
         val rel = StoreNet.latestRelease(context, s.repo)
-        val names = Build.SUPPORTED_ABIS.mapNotNull { s.assetFor(it) }.distinct()
+        val names = Build.SUPPORTED_ABIS.mapNotNull { s.assetFor(it)?.replace("{v}", s.tagToVersion(rel.tag)) }.distinct()
         val asset = names.firstNotNullOfOrNull { n -> rel.assets.firstOrNull { it.name == n } }
             ?: throw StoreError(tr("سازنده برای این گوشی فایلی منتشر نکرده است.", "The developer published nothing for this phone."))
         // GitHub's own digest, or the developer's `.sha256` beside the file.

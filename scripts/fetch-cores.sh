@@ -14,6 +14,11 @@ done
 unzip -qn "$work/mlm.apk" 'assets/geoip*' 'assets/geosite.dat' 'assets/smart_iran/*' 'assets/direct/*' \
   'assets/argo/*' 'assets/mami/*' -d app/src/main
 
+# Google Script core, from its developer's own release.
+get https://github.com/therealaleph/MasterHttpRelayVPN-RUST/releases/download/v1.9.38/mhrv-rs-android-arm64-v8a-v1.9.38.apk "$work/mhrv.apk"
+pin 8f5764e27bc3c590bfaf037f6050c03fc8a0dc6203ee0e1e7e277efbba0a1437 "$work/mhrv.apk"
+unzip -p "$work/mhrv.apk" lib/arm64-v8a/libmhrv_rs.so > app/src/main/jniLibs/arm64-v8a/libmhrv_rs.so
+
 mkdir -p app/libs
 get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.6.1/libv2ray.aar app/libs/libv2ray.aar
 pin 00bde195d45037628f1750666df41eac3f87791af4a600025097bedb515b169c app/libs/libv2ray.aar
