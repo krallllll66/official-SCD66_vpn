@@ -45,7 +45,10 @@ object FreeConfigEngine {
         "https://raw.githubusercontent.com/hello-world-1989/cn-news/main/end-gfw-together" to true,
         "https://raw.githubusercontent.com/V2RayRoot/V2RayConfig/refs/heads/main/Config/vless.txt" to false,
         "https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/refs/heads/main/configs/proxy_configs_tested.txt" to false,
-        "https://raw.githubusercontent.com/kingowow/Kingo-vpn/refs/heads/main/server/KingoVpn.txt" to false
+        "https://raw.githubusercontent.com/kingowow/Kingo-vpn/refs/heads/main/server/KingoVpn.txt" to false,
+        // The lists UAC SNI Spoofer fetches.
+        "https://raw.githubusercontent.com/patterniha/Free-Configs/main/configs.txt" to false,
+        "https://raw.githubusercontent.com/mhammaddawudi/freeport/configs/alive.txt" to false
     )
 
     private val client = OkHttpClient.Builder()
