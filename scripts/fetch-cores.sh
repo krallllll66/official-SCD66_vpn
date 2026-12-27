@@ -15,12 +15,14 @@ unzip -qn "$work/mlm.apk" 'assets/geoip*' 'assets/geosite.dat' 'assets/smart_ira
   'assets/argo/*' 'assets/mami/*' -d app/src/main
 
 mkdir -p app/libs
-get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.22/libv2ray.aar app/libs/libv2ray.aar
-pin 6dd2e2a0d7a07713790b96109020667594db920153c5a0e924a7dbfa166330e0 app/libs/libv2ray.aar
+get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.6.1/libv2ray.aar app/libs/libv2ray.aar
+pin 00bde195d45037628f1750666df41eac3f87791af4a600025097bedb515b169c app/libs/libv2ray.aar
 
 get https://github.com/Psiphon-Labs/psiphon-tunnel-core-Android-library/raw/master/ca/psiphon/psiphontunnel/2.0.39/psiphontunnel-2.0.39.aar app/libs/psiphontunnel-2.0.39.aar
 unzip -tq app/libs/psiphontunnel-2.0.39.aar
 python3 scripts/repackage-psiphon-aar.py app/libs/psiphontunnel-2.0.39.aar
 rm app/libs/psiphontunnel-2.0.39.aar
+get https://github.com/Windscribe/Android-App/raw/2c585dd5979ba93655853d56d849ed8ad2c964cb/base/src/main/libs/wsnet.aar app/libs/wsnet.aar
+pin 5b0145d526aa10f6b7ec094639bfc8dc2f187d76d1b70915cf4da4802b822f11 app/libs/wsnet.aar
 ls -l app/libs app/src/main/jniLibs/arm64-v8a
 rm -rf "$work"
