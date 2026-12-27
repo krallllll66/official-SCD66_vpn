@@ -33,6 +33,12 @@ for v in AETHER_SOCKS AETHER_PROTOCOL AETHER_CONFIG AETHER_NOIZE AETHER_IP AETHE
   grep -aq -- "$v" app/src/main/jniLibs/arm64-v8a/libaether.so || { echo "Aether no longer knows: $v"; exit 1; }
 done
 
+# Windscribe's Stealth/WStunnel proxy, from their official release (third_party/windscribe/PROXY.md).
+get https://github.com/Windscribe/Android-App/releases/download/v4.3/mobile.apk "$work/windscribe.apk"
+pin 2f763a5f9af3cbdcd551a72bf34d373ce7f71a99a796856b863f95ad39ed76cc "$work/windscribe.apk"
+unzip -p "$work/windscribe.apk" lib/arm64-v8a/libwg-go.so > app/src/main/jniLibs/arm64-v8a/libwsproxy.so
+pin 2f483432104d15cde09069e93785ca0d786bd2edf651ca083c867264aa750934 app/src/main/jniLibs/arm64-v8a/libwsproxy.so
+
 mkdir -p app/libs
 get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.6.1/libv2ray.aar app/libs/libv2ray.aar
 pin 00bde195d45037628f1750666df41eac3f87791af4a600025097bedb515b169c app/libs/libv2ray.aar
