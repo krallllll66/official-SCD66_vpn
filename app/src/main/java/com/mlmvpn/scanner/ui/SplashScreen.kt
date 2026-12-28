@@ -1,6 +1,9 @@
 package com.mlmvpn.scanner.ui
 
 import com.mlmvpn.scanner.ui.home.HomeWallpaper
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import com.mlmvpn.scanner.ui.home.Wallpapers
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInCubic
@@ -66,23 +69,15 @@ object IntroState {
 
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
-    val arcSweep = remember { Animatable(0f) }
     val markAlpha = remember { Animatable(0f) }
-    val dotScale = remember { Animatable(0f) }
-    val morph = remember { Animatable(0f) }      // dot → rocket
     val ignite = remember { Animatable(0f) }     // engine lighting up
     val launch = remember { Animatable(0f) }     // climb
     val taglineAlpha = remember { Animatable(0f) }
     val exitAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        arcSweep.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
-        markAlpha.animateTo(1f, tween(280))
-        dotScale.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
-
-        // Slow enough to actually be read as a transformation. The first version ran this in
-        // 320 ms with the dot vanishing on frame one, which just looked like a swap.
-        morph.animateTo(1f, tween(1000, easing = FastOutSlowInEasing))
+        markAlpha.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
+        delay(500)
 
         // Engine first, movement second — a rocket that moves before it lights looks pushed.
         ignite.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
@@ -173,61 +168,23 @@ fun SplashScreen(onFinished: () -> Unit) {
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
 
-            // The mark's colour is read once, above the Canvas: the palette resolves against
-            // the Appearance setting now, and a DrawScope cannot invoke composables.
-            val markColor = Primary
-            Canvas(modifier = Modifier.size(240.dp)) {
-                val cx = size.width / 2f
-                val cy = size.height / 2f
-                val r = size.minDimension * 0.30f
-                val stroke = size.minDimension * 0.055f
-
-                // ---- the mark ------------------------------------------------------------
-                // Ring with a gap at the bottom, exactly where the dot lives.
-                val ringAlpha = (1f - morph.value).coerceIn(0f, 1f)
-                if (ringAlpha > 0f) {
-                    drawArc(
-                        color = markColor.copy(alpha = ringAlpha),
-                        startAngle = 118f,
-                        sweepAngle = 304f * arcSweep.value,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2, r * 2),
-                        style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                    )
-                    drawM(cx, cy, r, stroke, markColor.copy(alpha = markAlpha.value * ringAlpha))
+            // Our own mark: it appears, lights an engine under itself and climbs.
+            Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
+                val climb = Modifier.graphicsLayer {
+                    translationY = -(360.dp.toPx()) * launch.value
                 }
-
-                // ---- the dot, and what it becomes ---------------------------------------
-                val dotY = cy + r * 0.98f
-                // Climbs clear of the canvas so the exhaust never reaches the tagline.
-                val rocketY = dotY - (dotY + size.height * 0.22f) * launch.value
-
-                // The dot and the rocket overlap through the whole morph: the ring stays until
-                // the rocket is already legible, and only then hands over. Cross-fading two
-                // shapes that share a centre is what makes it read as one thing becoming
-                // another instead of one thing replacing another.
-                val m = morph.value
-                if (m < 0.85f) {
-                    // The dot swells and thins as the rocket grows out of it.
-                    val a = (1f - m / 0.85f).coerceIn(0f, 1f)
-                    drawCircle(
-                        color = markColor.copy(alpha = a),
-                        radius = stroke * (1.15f + 1.5f * m) * dotScale.value,
-                        center = Offset(cx, dotY),
-                        style = Stroke(width = stroke * 0.62f * (1f - m * 0.55f)),
-                    )
-                }
-
-                if (m > 0f) {
-                    translate(left = cx, top = rocketY) {
-                        val scale = stroke * (0.95f + 1.35f * m)
-                        drawFlame(scale, ignite.value, flicker, launch.value)
-                        // Fades in over the first two thirds, so nose and fins emerge from
-                        // inside the dot rather than popping in complete.
-                        drawRocket(scale, markColor, (m / 0.66f).coerceAtMost(1f))
+                Canvas(modifier = Modifier.fillMaxSize().then(climb)) {
+                    val flameSize = 30.dp.toPx()
+                    // The flame starts where the artwork ends.
+                    translate(left = size.width / 2f, top = size.height / 2f + 72.dp.toPx() - flameSize * 1.25f) {
+                        drawFlame(flameSize, ignite.value, flicker, launch.value)
                     }
                 }
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_fg),
+                    contentDescription = null,
+                    modifier = Modifier.size(220.dp).then(climb).alpha(markAlpha.value),
+                )
             }
 
             Spacer(modifier = Modifier.height(64.dp))
@@ -249,69 +206,6 @@ fun SplashScreen(onFinished: () -> Unit) {
 
 private data class Star(val x: Float, val phase: Float, val radius: Float, val speed: Float)
 
-/** The mark's M, drawn to sit inside the ring. */
-private fun DrawScope.drawM(cx: Float, cy: Float, r: Float, stroke: Float, color: Color) {
-    if (color.alpha <= 0f) return
-    val half = r * 0.52f
-    val top = cy - r * 0.46f
-    val bottom = cy + r * 0.40f
-    val path = Path().apply {
-        moveTo(cx - half, bottom)
-        lineTo(cx - half, top)
-        lineTo(cx, bottom * 0.98f)
-        lineTo(cx + half, top)
-        lineTo(cx + half, bottom)
-    }
-    drawPath(
-        path = path,
-        color = color,
-        style = Stroke(
-            width = stroke,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-        ),
-    )
-}
-
-/**
- * Rocket drawn in the mark's own line language — same stroke weight and rounded caps — so the
- * transformation looks like the logo changing rather than a stock icon appearing.
- */
-private fun DrawScope.drawRocket(s: Float, color: Color, alpha: Float) {
-    val c = color.copy(alpha = alpha.coerceIn(0f, 1f))
-    val w = s * 0.62f      // half body width
-    val h = s * 1.25f      // half body height
-
-    val body = Path().apply {
-        moveTo(0f, -h * 1.35f)                       // nose
-        cubicTo(w * 1.1f, -h * 0.55f, w, h * 0.35f, w * 0.72f, h)
-        lineTo(-w * 0.72f, h)
-        cubicTo(-w, h * 0.35f, -w * 1.1f, -h * 0.55f, 0f, -h * 1.35f)
-        close()
-    }
-    drawPath(body, c, style = Stroke(width = s * 0.28f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-
-    // Fins
-    val finL = Path().apply {
-        moveTo(-w * 0.78f, h * 0.32f)
-        lineTo(-w * 1.75f, h * 1.05f)
-        lineTo(-w * 0.72f, h * 0.98f)
-        close()
-    }
-    val finR = Path().apply {
-        moveTo(w * 0.78f, h * 0.32f)
-        lineTo(w * 1.75f, h * 1.05f)
-        lineTo(w * 0.72f, h * 0.98f)
-        close()
-    }
-    drawPath(finL, c, style = Stroke(width = s * 0.22f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-    drawPath(finR, c, style = Stroke(width = s * 0.22f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-
-    // Porthole — the detail that makes it read as a rocket at small sizes.
-    drawCircle(color = c, radius = s * 0.30f, center = Offset(0f, -h * 0.28f), style = Stroke(width = s * 0.20f))
-}
-
-/** Exhaust: two nested teardrops plus sparks, all re-jittered every frame. */
 private fun DrawScope.drawFlame(s: Float, ignite: Float, flicker: Float, launch: Float) {
     if (ignite <= 0.01f) return
 
