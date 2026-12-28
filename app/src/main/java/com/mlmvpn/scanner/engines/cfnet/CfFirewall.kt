@@ -38,8 +38,8 @@ enum class FirewallFamily(val key: String) {
          * «همراه اول»-type's, F&F the «ایرانسل»-type's; unknown starts with the first.
          */
         fun headline(family: FirewallFamily?): List<String> = when (family) {
-            FF -> listOf("dat_fragfp_v4", "dat_ech_v4", "dat_chrome_v6")
-            else -> listOf("dat_ech_v4", "dat_chrome_v6", "dat_fragfp_v4")
+            FF -> listOf("dat_fragmerge_v4", "dat_fragfp_v4", "dat_ech_v4", "dat_chrome_v6")
+            else -> listOf("dat_ech_v4", "dat_chrome_v6", "dat_fragmerge_v4", "dat_fragfp_v4")
         }
 
         fun of(key: String?): FirewallFamily? = entries.find { it.key == key }
@@ -49,7 +49,7 @@ enum class FirewallFamily(val key: String) {
             val d = s.data ?: return null
             return when (d.shape) {
                 TunnelShape.ECH -> ECH
-                TunnelShape.FRAG_FP, TunnelShape.XHTTP_H2_FRAG -> FF
+                TunnelShape.FRAG_FP, TunnelShape.FRAG_MERGE, TunnelShape.XHTTP_H2_FRAG -> FF
                 // Chrome (with or without the mask) on Cloudflare's IPv6 is the MCI-type's second way.
                 TunnelShape.CHROME, TunnelShape.FRAG_CHROME -> if (d.family == Family.V6) ECH else if (d.shape == TunnelShape.CHROME) OPEN else null
                 TunnelShape.AS_IS, TunnelShape.FIREFOX, TunnelShape.SAFARI, TunnelShape.RANDOMIZED,
