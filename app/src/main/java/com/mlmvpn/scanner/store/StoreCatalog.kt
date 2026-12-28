@@ -562,7 +562,7 @@ object StoreCatalog {
             data = DataSpec(
                 "iran_profiles.json", DataSpec.Target.OVERLAY, json = true,
                 // What assets/iran_profiles.json was generated from.
-                shipped = "52",
+                shipped = "68",
                 build = { context, files ->
                     // Nothing already in the list is touched: the new version's own configs are
                     // added at the top (the user's rule, 2026-10-04). The list in use -- the Store's

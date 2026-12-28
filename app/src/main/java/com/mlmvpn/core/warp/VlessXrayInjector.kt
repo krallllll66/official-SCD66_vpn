@@ -77,6 +77,7 @@ private class UidProcessFinder(private val context: Context) : libv2ray.ProcessF
  */
 internal class LocalXrayCore(private val fd: Int, private val onLog: ((String) -> Unit)? = null) {
     private var controller: libv2ray.CoreController? = null
+    private val pending = HashMap<String, Long>()
 
     /** Copy geosite.dat / geoip.dat from assets into filesDir if missing (xray reads them from there). */
     private fun ensureGeoData(context: Context) {
@@ -125,7 +126,15 @@ internal class LocalXrayCore(private val fd: Int, private val onLog: ((String) -
     /** Down plus up through [tag] since the last read (the core resets its counters on a read). */
     fun traffic(tag: String): Long {
         val c = controller ?: return 0L
-        return runCatching { c.queryStats(tag, "downlink") + c.queryStats(tag, "uplink") }.getOrDefault(0L)
+        return runCatching {
+            // The core reports every outbound at once and resets what it reports, so keep the rest.
+            // One record per counter: "tag,direction,bytes;".
+            c.queryAllOutboundTrafficStats().split(';').forEach { rec ->
+                val f = rec.split(',')
+                if (f.size == 3) pending.merge(f[0], f[2].toLongOrNull() ?: 0L) { x, y -> x + y }
+            }
+            pending.remove(tag) ?: 0L
+        }.getOrDefault(0L)
     }
 }
 
