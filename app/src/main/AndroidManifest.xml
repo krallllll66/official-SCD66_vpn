@@ -111,6 +111,8 @@
             android:exported="false"
             android:process=":awgprobe" />
 
+        <receiver android:name="com.mlmvpn.scanner.SelfTestReceiver" android:exported="false" />
+
         <!-- XrayProbeService: the delay-test cores of the «آمنزیا» section. A public server can
              drive Xray into a Go panic, which aborts its whole process; here that is only this
              one, never the app or its VPN. -->
