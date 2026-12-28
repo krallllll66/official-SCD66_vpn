@@ -18,7 +18,7 @@ cp -r "$deps"/mbedtls-framework-*/. "$deps/mbedtls-mbedtls-3.6.7/framework/"
 cmake -S app/src/main/cpp/openvpn -B build/openvpn -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-include stdlib.h"
 cmake --build build/openvpn --parallel
 "$ndk"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip build/openvpn/libmlmopenvpn.so
 cp build/openvpn/libmlmopenvpn.so app/src/main/jniLibs/arm64-v8a/
