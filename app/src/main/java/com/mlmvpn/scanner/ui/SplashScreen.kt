@@ -1,18 +1,27 @@
 package com.mlmvpn.scanner.ui
 
 import android.app.Activity
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.ImageDecoder
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.AnimatedImageDrawable
-import android.widget.ImageView
+import android.graphics.drawable.Drawable
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -59,6 +68,13 @@ fun SplashScreen(onFinished: () -> Unit) {
             ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.resources, R.raw.splash))
         }.getOrNull()
     }
+    // The first frame is the bare backdrop of the animation: stretched over the whole screen it
+    // carries the picture up to the top and down to the bottom edge.
+    val backdrop = remember {
+        runCatching {
+            context.resources.openRawResource(R.raw.splash).use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
 
     LaunchedEffect(Unit) {
         (gif as? AnimatedImageDrawable)?.apply { repeatCount = 0; start() }
@@ -67,37 +83,53 @@ fun SplashScreen(onFinished: () -> Unit) {
         onFinished()
     }
 
-    Box(
+    AndroidView(
+        factory = { ctx -> IntroView(ctx, gif, backdrop) },
         modifier = Modifier
             .fillMaxSize()
             .alpha(exit.value)
             .background(edge)
             // The app is already composed underneath; its buttons must not take these touches.
             .clickable(remember { MutableInteractionSource() }, indication = null) {},
-        contentAlignment = Alignment.Center,
-    ) {
-        // The whole frame is shown (cropping 16:9 to a phone would cut the name off), and its top
-        // and bottom melt into the background so there is no visible band.
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            AndroidView(
-                factory = { ctx ->
-                    ImageView(ctx).apply {
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                        setImageDrawable(gif)
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to edge,
-                        0.22f to edge.copy(alpha = 0f),
-                        0.88f to edge.copy(alpha = 0f),
-                        1f to edge,
-                    )
-                )
-            )
-        }
+    )
+}
+
+/**
+ * The animation is 16:9 and the phone is not. Filling the height would cut the name off, so the
+ * frame is enlarged only as far as the logo and name stay well inside the width, and its top and
+ * bottom dissolve into the backdrop.
+ */
+private class IntroView(context: Context, private val art: Drawable?, private val backdrop: Bitmap?) : View(context) {
+    private val fade = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    init { art?.callback = this }
+
+    override fun verifyDrawable(who: Drawable) = who === art || super.verifyDrawable(who)
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        backdrop?.let { canvas.drawBitmap(it, null, RectF(0f, 0f, w, h), smooth) }
+        val d = art ?: return
+        val aw = d.intrinsicWidth.toFloat()
+        val ah = d.intrinsicHeight.toFloat()
+        if (aw <= 0f || ah <= 0f) return
+        // 2.25 x the width keeps the middle 44% of the frame on screen; the logo is 37% of it.
+        val scale = if (h > w) minOf(w * 2.25f / aw, h / ah) else maxOf(w / aw, h / ah)
+        val dw = aw * scale
+        val dh = ah * scale
+        val left = (w - dw) / 2f
+        val top = (h - dh) / 2f
+        val layer = canvas.saveLayer(0f, top, w, top + dh, null)
+        d.setBounds(left.toInt(), top.toInt(), (left + dw).toInt(), (top + dh).toInt())
+        d.draw(canvas)
+        fade.shader = LinearGradient(
+            0f, top, 0f, top + dh,
+            intArrayOf(0, -1, -1, 0), floatArrayOf(0f, 0.2f, 0.93f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, top, w, top + dh, fade)
+        canvas.restoreToCount(layer)
     }
 }
