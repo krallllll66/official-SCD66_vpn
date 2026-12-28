@@ -59,7 +59,7 @@ jobs:
             echo "SCD_KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
           fi
       - name: Build release APK
-        run: chmod +x gradlew && ./gradlew --no-daemon --continue -PscdBuild=${{ github.run_number }} assembleRelease
+        run: chmod +x gradlew && ./gradlew --no-daemon --continue -PscdBuild=${{ github.run_number }} assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/release/*.apk }
       - uses: softprops/action-gh-release@v2

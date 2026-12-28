@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.MLMVPNScanner" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- The system splash is a plain field in the intro's colour, so nothing jumps before it. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">#092A43</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
         <!-- Primary = Google Blue -->
         <item name="colorPrimary">@color/gs_primary</item>
         <item name="colorPrimaryVariant">@color/gs_primary_dim</item>

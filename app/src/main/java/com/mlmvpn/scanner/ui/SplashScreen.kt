@@ -1,59 +1,30 @@
 package com.mlmvpn.scanner.ui
 
-import com.mlmvpn.scanner.ui.home.HomeWallpaper
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
-import com.mlmvpn.scanner.ui.home.Wallpapers
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInCubic
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import android.app.Activity
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
+import android.widget.ImageView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.mlmvpn.scanner.ui.theme.*
-import kotlinx.coroutines.delay
-import kotlin.math.sin
-import kotlin.random.Random
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import com.mlmvpn.scanner.R
-import com.mlmvpn.scanner.utils.S
+import kotlinx.coroutines.delay
 
-/**
- * Opening animation, built around the app's own mark: the ring draws itself, the M appears,
- * and the small circle sitting in the ring's bottom gap becomes a rocket that ignites and
- * climbs away.
- *
- * The mark is drawn with Canvas rather than shown as a bitmap because the whole idea depends
- * on one of its parts — that bottom dot — being animatable on its own.
- *
- * Motion is sold three ways at once, which is what separates this from a sliding icon: the
- * rocket rises, the exhaust flickers frame to frame, and the starfield streams *downward*
- * past it. The last one does most of the work — an object moving up against a still background
- * reads as an object being dragged; the same object against descending stars reads as flight.
- */
 /**
  * Whether the intro has already played in THIS process.
  *
@@ -69,171 +40,64 @@ object IntroState {
 
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
-    val markAlpha = remember { Animatable(0f) }
-    val ignite = remember { Animatable(0f) }     // engine lighting up
-    val launch = remember { Animatable(0f) }     // climb
-    val taglineAlpha = remember { Animatable(0f) }
-    val exitAlpha = remember { Animatable(1f) }
+    val context = LocalContext.current
+    val view = LocalView.current
+    val exit = remember { Animatable(1f) }
+    val edge = Color(0xFF092A43)
 
-    LaunchedEffect(Unit) {
-        markAlpha.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
-        delay(500)
-
-        // Engine first, movement second — a rocket that moves before it lights looks pushed.
-        ignite.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
-        delay(120)
-
-        taglineAlpha.animateTo(1f, tween(500))
-        launch.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
-
-        delay(220)
-        exitAlpha.animateTo(0f, tween(340))
-        onFinished()
+    // Status and navigation bars are away while the intro plays, and come back with the app.
+    DisposableEffect(Unit) {
+        val window = (context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { bars?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    // Free-running clocks: flame flicker and the starfield must not stop between phases.
-    val loop = rememberInfiniteTransition(label = "splashLoop")
-    val flicker by loop.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(120, easing = LinearEasing), RepeatMode.Reverse),
-        label = "flicker",
-    )
-    val starClock by loop.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "stars",
-    )
+    val gif = remember {
+        runCatching {
+            ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.resources, R.raw.splash))
+        }.getOrNull()
+    }
 
-    val stars = remember {
-        val r = Random(7)
-        List(46) {
-            Star(
-                x = r.nextFloat(),
-                phase = r.nextFloat(),
-                radius = 0.8f + r.nextFloat() * 1.9f,
-                speed = 0.55f + r.nextFloat() * 0.9f,
-            )
-        }
+    LaunchedEffect(Unit) {
+        (gif as? AnimatedImageDrawable)?.apply { repeatCount = 0; start() }
+        delay(if (gif == null) 0L else 3400L)
+        exit.animateTo(0f, tween(300))
+        onFinished()
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .alpha(exitAlpha.value),
+            .alpha(exit.value)
+            .background(edge)
+            // The app is already composed underneath; its buttons must not take these touches.
+            .clickable(remember { MutableInteractionSource() }, indication = null) {},
         contentAlignment = Alignment.Center,
     ) {
-        // The intro paints the WALLPAPER underneath itself, at whatever blur is set, then its own
-        // dark field on top. Two reasons for the pair: it follows the blur setting like every
-        // other surface, and it is opaque, so the home screen behind it does not show through --
-        // made merely translucent, the icons were visible straight through the animation.
-        HomeWallpaper(
-            wallpaperId = Wallpapers.current,
-            blurPercent = Wallpapers.blur,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF0A101C).copy(alpha = 0.90f),
-                            Color(0xFF0A101C).copy(alpha = 0.72f),
-                            Color(0xFF0A101C).copy(alpha = 0.90f),
-                        )
-                    )
-                )
-        )
-        // Starfield spans the whole screen so the streaks read as depth, not a decorated box.
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (launch.value <= 0f && ignite.value <= 0f) return@Canvas
-            val intensity = maxOf(ignite.value * 0.35f, launch.value)
-            stars.forEach { s ->
-                val travel = ((starClock * s.speed + s.phase) % 1f)
-                val y = travel * (size.height + 120f) - 60f
-                val a = intensity * 0.75f * sin(travel * Math.PI).toFloat()
-                if (a > 0.01f) {
-                    // A short streak rather than a dot: length tracks speed, so the field has
-                    // parallax instead of looking like uniform snow.
-                    val len = 6f + s.speed * 22f * launch.value
-                    drawLine(
-                        color = Color(0xFFAECBFA).copy(alpha = a),
-                        start = Offset(s.x * size.width, y),
-                        end = Offset(s.x * size.width, y + len),
-                        strokeWidth = s.radius,
-                    )
-                }
-            }
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-
-            // Our own mark: it appears, lights an engine under itself and climbs.
-            Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
-                val climb = Modifier.graphicsLayer {
-                    translationY = -(360.dp.toPx()) * launch.value
-                }
-                Canvas(modifier = Modifier.fillMaxSize().then(climb)) {
-                    val flameSize = 30.dp.toPx()
-                    // The flame starts where the artwork ends.
-                    translate(left = size.width / 2f, top = size.height / 2f + 72.dp.toPx() - flameSize * 1.25f) {
-                        drawFlame(flameSize, ignite.value, flicker, launch.value)
+        // The whole frame is shown (cropping 16:9 to a phone would cut the name off), and its top
+        // and bottom melt into the background so there is no visible band.
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+            AndroidView(
+                factory = { ctx ->
+                    ImageView(ctx).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setImageDrawable(gif)
                     }
-                }
-                Image(
-                    painter = painterResource(R.drawable.ic_launcher_fg),
-                    contentDescription = null,
-                    modifier = Modifier.size(220.dp).then(climb).alpha(markAlpha.value),
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to edge,
+                        0.22f to edge.copy(alpha = 0f),
+                        0.88f to edge.copy(alpha = 0f),
+                        1f to edge,
+                    )
                 )
-            }
-
-            Spacer(modifier = Modifier.height(64.dp))
-
-            Text(
-                text = S(R.string.with_mlmvpn_stay_connected_always_whatever_the),
-                color = TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                lineHeight = 24.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(horizontal = 36.dp)
-                    .alpha(taglineAlpha.value),
             )
         }
-    }
-}
-
-private data class Star(val x: Float, val phase: Float, val radius: Float, val speed: Float)
-
-private fun DrawScope.drawFlame(s: Float, ignite: Float, flicker: Float, launch: Float) {
-    if (ignite <= 0.01f) return
-
-    val base = s * 1.25f                                  // bottom of the body
-    val len = s * (1.15f + 1.35f * launch) * ignite * (0.86f + 0.28f * flicker)
-    val w = s * 0.52f * (0.88f + 0.22f * (1f - flicker))
-
-    fun teardrop(width: Float, length: Float) = Path().apply {
-        moveTo(-width, base)
-        cubicTo(-width * 0.9f, base + length * 0.45f, -width * 0.28f, base + length * 0.8f, 0f, base + length)
-        cubicTo(width * 0.28f, base + length * 0.8f, width * 0.9f, base + length * 0.45f, width, base)
-        close()
-    }
-
-    drawPath(teardrop(w, len), color = Color(0xFFFF8A2B).copy(alpha = 0.85f * ignite))
-    drawPath(teardrop(w * 0.58f, len * 0.66f), color = Color(0xFFFFD23F).copy(alpha = 0.95f * ignite))
-    drawPath(teardrop(w * 0.26f, len * 0.34f), color = Color(0xFFFFF4CC).copy(alpha = ignite))
-
-    // Sparks falling away from the nozzle.
-    val sparks = 5
-    for (i in 0 until sparks) {
-        val t = ((flicker + i / sparks.toFloat()) % 1f)
-        val y = base + len * (0.6f + t * 0.9f)
-        val x = (if (i % 2 == 0) 1f else -1f) * w * (0.25f + t * 0.75f)
-        drawCircle(
-            color = Color(0xFFFFB258).copy(alpha = (1f - t) * 0.8f * ignite),
-            radius = s * 0.10f * (1f - t),
-            center = Offset(x, y),
-        )
     }
 }
