@@ -92,7 +92,7 @@ object TunnelExitLocator {
     private val COUNTRY_CODE = Regex("\"country(?:_code)?\"\\s*:\\s*\"([A-Za-z]{2})\"")
 
     private const val ATTEMPTS = 12
-    private const val RETRY_MS = 4_000L
+    private const val RETRY_MS = 1_500L
 
     private val scope = CoroutineScope(Dispatchers.IO)
     private var job: Job? = null
@@ -113,7 +113,7 @@ object TunnelExitLocator {
                 // tunnel up before tun2socks has finished binding, a Tor circuit takes seconds
                 // more to be usable, and the core's own exit probe has not run yet either. So
                 // this settles first and then keeps asking.
-                delay(if (attempt == 0) 2_000L else RETRY_MS)
+                delay(if (attempt == 0) 500L else RETRY_MS)
 
                 val port = TunnelStatus.activeSocksPort
                 val result = if (port > 0) {
@@ -142,6 +142,31 @@ object TunnelExitLocator {
                 return@launch
             }
         }
+    }
+
+    /** Sources that describe the caller, asked all at once through a tunnel's SOCKS port. */
+    private val SELF_LOOKUPS = listOf(
+        GEOIP_URL,
+        "https://get.geojs.io/v1/ip/country.json",
+        "https://ipwho.is/?fields=ip,country_code",
+    )
+
+    /** Exit address and country behind the SOCKS port [port]: the first source to answer wins. */
+    suspend fun through(port: Int): Pair<String, String?>? = kotlinx.coroutines.coroutineScope {
+        val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
+        val answers = kotlinx.coroutines.channels.Channel<Located?>(SELF_LOOKUPS.size)
+        SELF_LOOKUPS.forEach { url ->
+            scope.launch {
+                val body = fetch(url, proxy)
+                val code = body?.let { COUNTRY_CODE.find(it)?.groupValues?.get(1)?.uppercase() }
+                val ip = body?.let { runCatching { JSONObject(it).optString("ip") }.getOrNull() }
+                answers.send(if (code == null) null else Located(ip.orEmpty(), code))
+            }
+        }
+        repeat(SELF_LOOKUPS.size) {
+            answers.receive()?.let { return@coroutineScope it.ip to it.code }
+        }
+        null
     }
 
     fun stop() {

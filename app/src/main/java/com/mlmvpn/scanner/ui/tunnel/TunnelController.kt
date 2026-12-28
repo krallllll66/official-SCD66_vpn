@@ -10,6 +10,9 @@ import androidx.core.content.ContextCompat
 import com.mlmvpn.core.aether.AetherEngine
 import com.mlmvpn.core.aether.AetherOptions
 import com.mlmvpn.core.aether.AetherProtocol
+import com.mlmvpn.core.aether.AetherRegister
+import com.mlmvpn.core.lantern.LanternEngine
+import com.mlmvpn.scanner.data.CfIdentityFiles
 import com.mlmvpn.core.aether.AetherTunEngine
 import com.mlmvpn.core.tunnel.CoreConfig
 import com.mlmvpn.core.tunnel.Tun2SocksManager
@@ -294,11 +297,13 @@ object TunnelController {
                 noize = if (protocol == AetherProtocol.MASQUE) "firewall" else "light",
             )
         )
-        MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
-        com.mlmvpn.scanner.utils.SafeStart.service(
-            app, Intent(app, MyVpnService::class.java).putExtra("NODE_URI", config)
-        )
         aetherWatch = scope.launch {
+            _state.update { it.copy(stage = TunnelStage.STARTING) }
+            withContext(Dispatchers.IO) { prepareAetherIdentity(app, transport) }
+            MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
+            com.mlmvpn.scanner.utils.SafeStart.service(
+                app, Intent(app, MyVpnService::class.java).putExtra("NODE_URI", config)
+            )
             var seen = false
             MyVpnService.connectionPhaseFlow.collect { phase ->
                 // A node id means a config from another screen took the service over.
@@ -319,6 +324,7 @@ object TunnelController {
                         _state.update {
                             it.copy(stage = TunnelStage.RUNNING, connectedAt = System.currentTimeMillis(), message = null)
                         }
+                        showExit(AetherEngine.AETHER_SOCKS_PORT) { }
                     }
                     MyVpnService.Phase.FAILED -> _state.update {
                         it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = AetherEngine.get(app).state.value.error)
@@ -331,11 +337,64 @@ object TunnelController {
         }
     }
 
+    /** Fills the screen's exit address and country, as soon as something answers through the tunnel. */
+    private fun kotlinx.coroutines.CoroutineScope.showExit(port: Int, onCode: (String) -> Unit) {
+        launch {
+            repeat(8) {
+                val exit = TunnelExitLocator.through(port)
+                if (exit != null) {
+                    val code = exit.second.orEmpty()
+                    _state.update { it.copy(exitIp = exit.first.ifBlank { null }, country = code) }
+                    onCode(code)
+                    return@launch
+                }
+                kotlinx.coroutines.delay(1_500L)
+            }
+        }
+    }
+
+    /**
+     * Makes the WARP identity this transport starts from, where the screen looks for it
+     * (`filesDir/tunnel*.toml`), and hands the same files to the Aether core under its own names.
+     * When it cannot be made here, the core still tries to register by itself.
+     */
+    private fun prepareAetherIdentity(app: Context, transport: Transport) {
+        val roles = when (transport) {
+            Transport.MASQUE -> listOf(AetherRegister.Role.MASQUE to "aether-masque.toml")
+            Transport.WIREGUARD -> listOf(AetherRegister.Role.WG to "aether.toml")
+            else -> listOf(
+                AetherRegister.Role.WG to "aether.toml",
+                AetherRegister.Role.WG_INNER to "aether-secondary.toml",
+            )
+        }
+        runCatching {
+            // The app's usual ways first: the user's own worker, then the direct API.
+            runCatching { com.mlmvpn.core.warp.WarpIdRelay.ensure(app, CoreConfig.json(app, transport.value)) }
+            val files = roles.map { java.io.File(app.filesDir, it.first.file) }
+            val missing = roles.map { it.first }
+                .filterIndexed { i, _ -> !CfIdentityFiles.exists(files[i]) }
+                .toSet()
+            if (missing.isNotEmpty()) {
+                val made = AetherRegister.register(app, missing) { }
+                made?.forEach { (role, text) ->
+                    CfIdentityFiles.save(app, java.io.File(app.filesDir, role.file), text, materialize = true)
+                }
+            }
+            roles.forEachIndexed { i, (_, name) ->
+                if (!CfIdentityFiles.exists(files[i])) return@forEachIndexed
+                CfIdentityFiles.restore(app, files[i])
+                CfIdentityFiles.save(app, java.io.File(app.filesDir, "aether/data/$name"), files[i].readText(), materialize = true)
+                files[i].delete()
+            }
+        }.onFailure { android.util.Log.w("AetherIdentity", "not prepared: ${it.javaClass.simpleName}") }
+    }
+
     /** Tries the subscription's servers one by one until one carries traffic. Ends like an Aether session. */
     private fun startLanternSub(app: Context) {
         aetherWatch = scope.launch {
             val port = com.mlmvpn.scanner.utils.LocalPort.get(app)
             val configs = withContext(Dispatchers.IO) { LanternSub.configs(app, port) }
+            LanternEngine.beginSession(configs.size)
             for ((i, config) in configs.withIndex()) {
                 _state.update { it.copy(stage = TunnelStage.STARTING, message = "${i + 1}/${configs.size}") }
                 MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
@@ -349,18 +408,22 @@ object TunnelController {
                 }
                 if (phase != MyVpnService.Phase.CONNECTED ||
                     !withContext(Dispatchers.IO) { LanternSub.carries(port) }) continue
+                LanternEngine.setUp()
                 Transport.rememberWorking(app, Transport.LANTERN)
                 com.mlmvpn.scanner.data.LastEngine.recordTunnel(app, Transport.LANTERN.id)
                 _state.update {
                     it.copy(stage = TunnelStage.RUNNING, connectedAt = System.currentTimeMillis(), message = null)
                 }
+                showExit(port) { LanternEngine.setExit(it) }
                 MyVpnService.connectionPhaseFlow.first { it == MyVpnService.Phase.IDLE || it == MyVpnService.Phase.FAILED }
+                LanternEngine.endSession()
                 _state.update { it.copy(stage = TunnelStage.STOPPED, active = null, connectedAt = 0L) }
                 return@launch
             }
             com.mlmvpn.scanner.utils.SafeStart.service(
                 app, Intent(app, MyVpnService::class.java).apply { action = "STOP" }
             )
+            LanternEngine.endSession()
             _state.update { it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = "Lantern: 0/${configs.size}") }
         }
     }
@@ -369,6 +432,8 @@ object TunnelController {
         val watch = aetherWatch ?: return
         watch.cancel()
         aetherWatch = null
+        if (LanternEngine.live.value.running) LanternEngine.endSession()
+        _state.update { it.copy(exitIp = null, country = "", countryName = "") }
         com.mlmvpn.scanner.utils.SafeStart.service(
             app, Intent(app, MyVpnService::class.java).apply { action = "STOP" }
         )

@@ -123,6 +123,8 @@ object LanternEngine {
 
     fun setUp() = _live.update { it.copy(stage = "up", detail = "", error = null, awaitingList = false) }
 
+    fun setExit(code: String) = _live.update { it.copy(exitCode = code, exitCountry = code) }
+
     fun setError(message: String) = _live.update { it.copy(error = message) }
 
     fun endSession() = _live.update { it.copy(running = false, stage = "idle", detail = "", awaitingList = false, via = null) }
