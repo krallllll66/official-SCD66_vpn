@@ -81,7 +81,7 @@ fun Transport.hasExitCountry(): Boolean = hasNat64Exit() || this == Transport.GO
 internal fun reconnectIfUp(ctx: Context) {
     val s = TunnelController.state.value
     if (s.active?.hasExitCountry() != true || s.stage != TunnelStage.RUNNING) return
-    if (TunnelController.usesAether(s.active)) { TunnelController.start(ctx, s.active); return }
+    if (TunnelController.usesAether(s.active)) { TunnelController.connect(ctx, s.active); return }
     com.mlmvpn.scanner.utils.SafeStart.service(ctx, Intent(ctx, TunnelVpnService::class.java).setAction(TunnelVpnService.ACTION_RECONNECT))
 }
 
