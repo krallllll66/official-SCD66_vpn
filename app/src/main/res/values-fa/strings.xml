@@ -5758,4 +5758,5 @@
     <string name="gereh_restore">بازگرداندن گره</string>
     <string name="gereh_restore_info">از منوی کاشی‌اش حذف شده؛ مثل نصب اول برمی‌گردد</string>
     <string name="gereh_restored">گره به صفحهٔ اصلی برگشت.</string>
+    <string name="home_warp_scd66">WARP SCD66</string>
 </resources>
