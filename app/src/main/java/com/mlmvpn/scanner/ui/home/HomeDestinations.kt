@@ -125,7 +125,7 @@ object HomeDestinations {
     val HIDDEN: Set<String> = setOf(
         "scout", "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor",
         "urnetwork", "mae", "flux", "fenix", "tgproxy", "game", "configstudio", "antisanction",
-        "emergency_2", "emergency_3", "fixed_ip", "sublink", "lantern", "iran",
+        "emergency_2", "emergency_3", "fixed_ip", "sublink", "iran",
     )
 
     val IN_PROGRESS: Set<String> = setOf(
