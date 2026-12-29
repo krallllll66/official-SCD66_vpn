@@ -60,7 +60,9 @@ internal abstract class XrayAdapter : ScoutAdapter() {
         else Served.Failed(coreReason(code), inconclusive = code == "core_crashed")
     }
 
-    protected fun coreReason(code: String): String = when (code) {
+    protected fun coreReason(code: String): String = if (code.startsWith("core_refused\n"))
+        coreReason("core_refused") + ": " + code.substringAfter('\n') else when (code) {
+        "core_no_reply" -> tr("فرایند هستهٔ Xray جواب نداد", "The Xray core process did not answer")
         "config_invalid" -> tr("کانفیگ نامعتبر است", "The config is invalid")
         "core_refused" -> tr("هستهٔ Xray این کانفیگ را نپذیرفت", "The Xray core refused the config")
         "core_crashed" -> tr("ابزار تست از کار افتاد؛ نتیجه نامشخص است", "The test core crashed; no verdict")

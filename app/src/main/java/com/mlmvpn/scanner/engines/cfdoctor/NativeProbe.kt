@@ -86,11 +86,15 @@ class NativeProbe(private val context: Context) {
         val json = runCatching { withSocks(config, port, keepRouting) }.getOrElse { return@withContext "config_invalid" to null }
         val deaths = AwgHostClient.xray.deaths
         try {
-            val started = kotlinx.coroutines.runInterruptible {
+            val reply = kotlinx.coroutines.runInterruptible {
                 AwgHostClient.xray.call(context, XrayProbeService.MSG_START,
-                    Bundle().apply { putString(XrayProbeService.KEY_CONFIG, json) }, 20_000)?.getBoolean(XrayProbeService.KEY_OK) == true
+                    Bundle().apply { putString(XrayProbeService.KEY_CONFIG, json) }, 20_000)
             }
-            if (!started) return@withContext (if (AwgHostClient.xray.deaths != deaths) "core_crashed" else "core_refused") to null
+            if (reply?.getBoolean(XrayProbeService.KEY_OK) != true) {
+                val why = reply?.getString(XrayProbeService.KEY_ERROR)?.takeLast(220)
+                return@withContext (if (AwgHostClient.xray.deaths != deaths) "core_crashed"
+                    else if (reply == null) "core_no_reply" else "core_refused" + (why?.let { "\n$it" } ?: "")) to null
+            }
             if (!kotlinx.coroutines.runInterruptible { listening(port, 4_000) }) return@withContext "core_not_listening" to null
             "ok" to block(port)
         } finally {

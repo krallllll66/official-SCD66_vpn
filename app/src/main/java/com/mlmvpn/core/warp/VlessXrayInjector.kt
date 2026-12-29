@@ -77,6 +77,9 @@ private class UidProcessFinder(private val context: Context) : libv2ray.ProcessF
  */
 internal class LocalXrayCore(private val fd: Int, private val onLog: ((String) -> Unit)? = null) {
     private var controller: libv2ray.CoreController? = null
+    /** What the core said when it would not start; shown with the method's test result. */
+    var lastError: String? = null
+        private set
     private val pending = HashMap<String, Long>()
 
     /** Copy geosite.dat / geoip.dat from assets into filesDir if missing (xray reads them from there). */
@@ -109,6 +112,7 @@ internal class LocalXrayCore(private val fd: Int, private val onLog: ((String) -
         controller = c
         true
     } catch (e: Throwable) {
+        lastError = e.message
         com.mlmvpn.scanner.engines.gst.GstLog.e("VlessXrayInjector", "failed to start xray core: ${e.message}")
         Log.e("VlessXrayInjector", "Failed to start Xray core", e)
         try { controller?.stopLoop() } catch (_: Throwable) {}
@@ -170,6 +174,10 @@ class VlessXrayInjector(
         fun tunnelStats(context: Context, tags: List<String>): Map<String, Long>? = tunnel?.stats(context.applicationContext, tags)
     }
 
+    /** The core's own words from the last failed start in this process. */
+    val lastError: String? get() = local?.lastError ?: failure
+    private var failure: String? = null
+
     override suspend fun start(context: Context, raw: String, localPort: Int): Boolean {
         // Every core of the app starts here (the tunnel, the test cores, the WARP carrier): WireGuard's
         // junk goes through a loopback door, never a dialerProxy, so stopping the core cannot panic it.
@@ -201,7 +209,7 @@ class VlessXrayInjector(
             started
         } else {
             val c = LocalXrayCore(fd, if (quiet) ({ _ -> }) else ({ line -> com.mlmvpn.scanner.engines.gst.GstLog.i("XrayCore", line) }))
-            c.start(app, config).also { if (it) local = c }
+            c.start(app, config).also { if (it) local = c else failure = c.lastError }
         }
         if (!quiet) com.mlmvpn.scanner.engines.gst.GstLog.i("VlessXrayInjector", if (ok) "xray core started OK (fd=$fd)" else "xray core did not start (fd=$fd)")
         return ok

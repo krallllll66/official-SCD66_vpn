@@ -19,9 +19,14 @@ import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 
 /** The same WG data plane as the WARP page, with its own process, port and temporary files. */
-internal object AetherWarpAdapter : ScoutAdapter() {
-    override val id = "warp"
-    override val homeId = "warp"
+internal object AetherWarpAdapter : AetherProbeAdapter("warp", AetherProtocol.WG)
+
+/** MASQUE, WireGuard and WARP-in-WARP as their tiles connect them: on the Aether core. */
+internal open class AetherProbeAdapter(
+    final override val id: String,
+    private val protocol: AetherProtocol,
+) : ScoutAdapter() {
+    final override val homeId = id
     override val kind = MethodKind.TUNNEL
     override val lanes = setOf(Lane.AETHER)
     override val estimateSec = 180
@@ -34,7 +39,7 @@ internal object AetherWarpAdapter : ScoutAdapter() {
         "The engine and identity are prepared automatically; direct IPv4/IPv6 and every country gateway are tested separately with warp=on/plus, real data and a speed sample.")
 
     override fun variants(ctx: Context, line: LineSnapshot): List<Variant> {
-        val warm = CfWarpEngine.available(ctx) && CfWarpEngine.hasIdentity(ctx)
+        val warm = CfWarpEngine.available(ctx) && (protocol != AetherProtocol.WG || CfWarpEngine.hasIdentity(ctx))
         return listOf(
             // IPv6 first where the line has it: where WARP over IPv4 is dropped, the quick pass spent
             // its whole wait on IPv4 first.
@@ -42,7 +47,7 @@ internal object AetherWarpAdapter : ScoutAdapter() {
                 notApplicable = if (!line.hasV4) tr("این خط IPv4 ندارد", "This line has no IPv4") else null),
             Variant("v6", tr("مستقیم · IPv6", "Direct · IPv6"), Fam.V6, quick = warm && line.hasV6, budgetMs = 360_000,
                 notApplicable = if (!line.hasV6) tr("این خط IPv6 ندارد", "This line has no IPv6") else null),
-        ) + countryVariants(ctx, line)
+        ) + if (protocol == AetherProtocol.WG) countryVariants(ctx, line) else emptyList()
     }
 
     private fun countryVariants(ctx: Context, line: LineSnapshot) = Nat64Exits.onePerCountry(ctx).mapNotNull { gateway ->
@@ -64,7 +69,8 @@ internal object AetherWarpAdapter : ScoutAdapter() {
             kit.step(Step.PREPARING, tr("نصب خودکار موتور وارپ…", "Installing the WARP engine…"))
             StoreManager.ensureEngine(kit.context, "aether", "libaether.so")
         }
-        if (!CfWarpEngine.hasIdentity(kit.context)) {
+        // MASQUE and WARP-in-WARP register their own identity inside the core.
+        if (protocol == AetherProtocol.WG && !CfWarpEngine.hasIdentity(kit.context)) {
             kit.step(Step.PREPARING, tr("ساخت خودکار هویت وارپ…", "Registering a WARP identity…"))
             val owner = currentCoroutineContext()
             runInterruptible { CfWarpEngine.ensureIdentity(kit.context) { !owner.isActive } }
@@ -77,21 +83,26 @@ internal object AetherWarpAdapter : ScoutAdapter() {
         val dir = File(kit.context.filesDir, "scout/warp-${java.util.UUID.randomUUID()}").apply { mkdirs() }
         var process: Process? = null
         var reader: Thread? = null
+        val tail = java.util.Collections.synchronizedList(mutableListOf<String>())
         try {
-            CfIdentityFiles.copyForProbe(kit.context, File(CfWarpEngine.dataDir(kit.context), "aether.toml"), File(dir, "aether.toml"))
+            if (CfWarpEngine.hasIdentity(kit.context)) {
+                CfIdentityFiles.copyForProbe(kit.context, File(CfWarpEngine.dataDir(kit.context), "aether.toml"), File(dir, "aether.toml"))
+            }
             val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
             // BOTH avoids the app's automatic V4-to-V6 substitution; the explicit probe family
             // is pinned below. A clean parent excludes stale peers, proxies and no-data flags.
-            val options = AetherOptions(protocol = AetherProtocol.WG, scan = AetherScan.TURBO,
-                ipFamily = AetherIp.BOTH, noize = handle.noize, keepalive = handle.keepalive, quickReconnect = false, wgPeer = handle.peer)
+            val options = AetherOptions(protocol = protocol, scan = AetherScan.TURBO,
+                ipFamily = AetherIp.BOTH, noize = if (protocol == AetherProtocol.MASQUE) "firewall" else handle.noize, keepalive = handle.keepalive, quickReconnect = false, wgPeer = handle.peer)
             val env = ScoutWarpPolicy.pinFamily(options.toEnv(ScoutWarpPolicy.cleanParent(System.getenv()), dir.absolutePath, port), handle.family)
             val child = ProcessBuilder(StoreEngines.command(kit.context, "aether", "libaether.so"))
                 .directory(dir).redirectErrorStream(true).apply { environment().clear(); environment().putAll(env) }.start()
             process = child
-            // Drain without retaining output: the engine may print identity material.
-            reader = Thread({ runCatching { child.inputStream.use { input ->
-                val buffer = ByteArray(4096)
-                while (input.read(buffer) >= 0) Unit
+            // Only error lines are kept: the engine may print identity material.
+            reader = Thread({ runCatching { child.inputStream.bufferedReader().forEachLine { line ->
+                if (line.contains("ERROR") || line.contains("failed", true)) {
+                    tail.add(line.replace(Regex("[A-Za-z0-9+/_=-]{24,}"), "…").takeLast(160))
+                    if (tail.size > 3) tail.removeAt(0)
+                }
             } } }, "scout-warp-output").apply { isDaemon = true; start() }
             kit.step(Step.CONNECTING, tr("انتظار برای عبور واقعی داده از وارپ…", "Waiting for verified WARP traffic…"))
             // A fixed country gateway answers within a minute or not at all.
@@ -103,7 +114,8 @@ internal object AetherWarpAdapter : ScoutAdapter() {
                 false
             } == true
             if (connected) Served.Ok(block(port)) else Served.Failed(
-                tr("عبور داده از وارپ تأیید نشد", "WARP traffic could not be verified"), inconclusive = !child.alive())
+                listOf(tr("عبور داده از وارپ تأیید نشد", "WARP traffic could not be verified"), tail.lastOrNull().orEmpty())
+                    .filter { it.isNotBlank() }.joinToString("\n"), inconclusive = !child.alive())
         } finally {
             withContext(NonCancellable + Dispatchers.IO) {
                 process?.let { child ->

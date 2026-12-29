@@ -3,6 +3,7 @@ package com.mlmvpn.scanner.engines.scout
 import android.content.Context
 import android.net.Network
 import com.mlmvpn.scanner.engines.scout.adapters.AetherWarpAdapter
+import com.mlmvpn.scanner.engines.scout.adapters.AetherProbeAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.AmneziaAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.AntiSanctionAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.LanternAdapter
@@ -26,7 +27,6 @@ import com.mlmvpn.scanner.engines.scout.adapters.PsiphonAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.QuickConnectAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.SniAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.TorAdapter
-import com.mlmvpn.scanner.engines.scout.adapters.TunnelCoreAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.UrnetworkAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.VpnGateAdapter
 import com.mlmvpn.scanner.ui.home.HomeApp
@@ -162,7 +162,9 @@ object ScoutRegistry {
         (Transport.entries.mapNotNull { t ->
             // Exhaustive on purpose: a new transport does not compile until Scout knows it.
             when (t) {
-                Transport.MASQUE, Transport.WIREGUARD, Transport.GOOL -> TunnelCoreAdapter(t)
+                Transport.MASQUE -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.MASQUE)
+                Transport.WIREGUARD -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.WG)
+                Transport.GOOL -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.WARP_IN_WARP)
                 Transport.CFWG -> AetherWarpAdapter
                 Transport.PSIPHON -> PsiphonAdapter
                 Transport.TOR -> TorAdapter

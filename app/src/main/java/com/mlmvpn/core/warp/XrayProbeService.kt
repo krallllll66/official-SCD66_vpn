@@ -30,6 +30,7 @@ open class XrayProbeService : Service() {
         const val MSG_STOP = 2
         const val KEY_CONFIG = "config"
         const val KEY_OK = "ok"
+        const val KEY_ERROR = "error"
     }
 
     private var core: VlessXrayInjector? = null
@@ -44,6 +45,7 @@ open class XrayProbeService : Service() {
                 val ok = cfg != null && runCatching { runBlocking { c.start(applicationContext, cfg, 0) } }.getOrDefault(false)
                 if (ok) core = c else runCatching { c.stop() }
                 reply.putBoolean(KEY_OK, ok)
+                if (!ok) reply.putString(KEY_ERROR, c.lastError)
             }
             MSG_STOP -> reply.putBoolean(KEY_OK, true)
         }
