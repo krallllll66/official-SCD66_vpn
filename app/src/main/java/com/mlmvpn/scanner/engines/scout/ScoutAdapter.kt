@@ -165,6 +165,7 @@ object ScoutRegistry {
                 Transport.MASQUE -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.MASQUE)
                 Transport.WIREGUARD -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.WG)
                 Transport.GOOL -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.WARP_IN_WARP)
+                Transport.SCD66 -> AetherProbeAdapter(t.id, com.mlmvpn.core.aether.AetherProtocol.WARP_IN_WARP)
                 Transport.CFWG -> AetherWarpAdapter
                 Transport.PSIPHON -> PsiphonAdapter
                 Transport.TOR -> TorAdapter

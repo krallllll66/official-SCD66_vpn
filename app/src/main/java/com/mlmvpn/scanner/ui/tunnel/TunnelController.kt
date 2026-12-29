@@ -1,5 +1,6 @@
 package com.mlmvpn.scanner.ui.tunnel
 
+import com.mlmvpn.scanner.R
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -282,8 +283,43 @@ object TunnelController {
     private fun Transport.aetherProtocol(): AetherProtocol? = when (this) {
         Transport.MASQUE -> AetherProtocol.MASQUE
         Transport.WIREGUARD -> AetherProtocol.WG
-        Transport.GOOL -> AetherProtocol.WARP_IN_WARP
+        Transport.GOOL, Transport.SCD66 -> AetherProtocol.WARP_IN_WARP
         else -> null
+    }
+
+    /** Whether [transport] is connected by the Aether core rather than the tunnel service. */
+    fun usesAether(transport: Transport): Boolean = !TunnelEngine.isAvailable && transport.aetherProtocol() != null
+
+    /**
+     * The ways [transport] is to be tried, in order. With an exit country chosen, MASQUE and
+     * WireGuard dial that country's NAT64 gateway (which needs IPv6) and nothing else: falling back
+     * to a direct way would leave in Iran while the screen names another country.
+     */
+    private fun aetherWays(app: Context, transport: Transport, protocol: AetherProtocol): List<AetherOptions> {
+        fun direct(p: AetherProtocol) = AetherOptions(
+            protocol = p, transport = "h3",
+            noize = if (p == AetherProtocol.MASQUE) "firewall" else "light",
+        )
+        fun inCountry(p: AetherProtocol): AetherOptions? {
+            val exits = com.mlmvpn.core.warp.Nat64Exits
+            if (exits.isDirect(app) || !com.mlmvpn.scanner.data.CfFamily.hasIpv6Route()) return null
+            exits.refreshIfStale(app)
+            val masque = p == AetherProtocol.MASQUE
+            val gateway = exits.pick(app, if (masque) com.mlmvpn.core.warp.Nat64Exits.Proto.MASQUE
+                else com.mlmvpn.core.warp.Nat64Exits.Proto.WG) ?: return null
+            val base = direct(p).copy(ipFamily = com.mlmvpn.core.aether.AetherIp.BOTH, quickReconnect = false)
+            return if (masque) base.copy(peer = gateway) else base.copy(wgPeer = gateway)
+        }
+        val countryChosen = !com.mlmvpn.core.warp.Nat64Exits.isDirect(app)
+        return when {
+            transport == Transport.SCD66 -> listOfNotNull(
+                inCountry(AetherProtocol.MASQUE), inCountry(AetherProtocol.WG),
+            ) + if (countryChosen) emptyList() else listOf(
+                direct(AetherProtocol.WARP_IN_WARP), direct(AetherProtocol.MASQUE), direct(AetherProtocol.WG),
+            )
+            countryChosen && protocol != AetherProtocol.WARP_IN_WARP -> listOfNotNull(inCountry(protocol))
+            else -> listOf(direct(protocol))
+        }
     }
 
     /**
@@ -291,19 +327,24 @@ object TunnelController {
      * Aether core through [MyVpnService]; its phase is mirrored back into this screen's state.
      */
     private fun startAether(app: Context, transport: Transport, protocol: AetherProtocol) {
-        val config = AetherTunEngine.buildConfig(
-            AetherOptions(
-                protocol = protocol,
-                noize = if (protocol == AetherProtocol.MASQUE) "firewall" else "light",
-            )
-        )
         aetherWatch = scope.launch {
             _state.update { it.copy(stage = TunnelStage.STARTING) }
-            withContext(Dispatchers.IO) { prepareAetherIdentity(app, transport) }
-            MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
-            com.mlmvpn.scanner.utils.SafeStart.service(
-                app, Intent(app, MyVpnService::class.java).putExtra("NODE_URI", config)
-            )
+            val ways = withContext(Dispatchers.IO) {
+                prepareAetherIdentity(app, transport)
+                aetherWays(app, transport, protocol)
+            }
+            if (ways.isEmpty()) {
+                _state.update { it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = app.getString(
+                    if (com.mlmvpn.scanner.data.CfFamily.hasIpv6Route()) R.string.nat64_country_failed else R.string.nat64_no_ipv6)) }
+                return@launch
+            }
+            var next = 0
+            fun dial() {
+                MyVpnService.connectionPhaseFlow.value = MyVpnService.Phase.IDLE
+                com.mlmvpn.scanner.utils.SafeStart.service(app, Intent(app, MyVpnService::class.java)
+                    .putExtra("NODE_URI", AetherTunEngine.buildConfig(ways[next++])))
+            }
+            dial()
             var seen = false
             MyVpnService.connectionPhaseFlow.collect { phase ->
                 // A node id means a config from another screen took the service over.
@@ -326,7 +367,12 @@ object TunnelController {
                         }
                         showExit(AetherEngine.AETHER_SOCKS_PORT) { }
                     }
-                    MyVpnService.Phase.FAILED -> _state.update {
+                    MyVpnService.Phase.FAILED -> if (next < ways.size) {
+                        _state.update { it.copy(stage = TunnelStage.STARTING) }
+                        seen = false
+                        kotlinx.coroutines.delay(2_000L)
+                        dial()
+                    } else _state.update {
                         it.copy(stage = TunnelStage.FAILED, connectedAt = 0L, message = AetherEngine.get(app).state.value.error)
                     }
                     MyVpnService.Phase.IDLE -> if (seen) {
@@ -360,6 +406,11 @@ object TunnelController {
      */
     private fun prepareAetherIdentity(app: Context, transport: Transport) {
         val roles = when (transport) {
+            Transport.SCD66 -> listOf(
+                AetherRegister.Role.MASQUE to "aether-masque.toml",
+                AetherRegister.Role.WG to "aether.toml",
+                AetherRegister.Role.WG_INNER to "aether-secondary.toml",
+            )
             Transport.MASQUE -> listOf(AetherRegister.Role.MASQUE to "aether-masque.toml")
             Transport.WIREGUARD -> listOf(AetherRegister.Role.WG to "aether.toml")
             else -> listOf(
@@ -369,7 +420,7 @@ object TunnelController {
         }
         runCatching {
             // The app's usual ways first: the user's own worker, then the direct API.
-            runCatching { com.mlmvpn.core.warp.WarpIdRelay.ensure(app, CoreConfig.json(app, transport.value)) }
+            runCatching { com.mlmvpn.core.warp.WarpIdRelay.ensure(app, CoreConfig.json(app, if (transport == Transport.SCD66) Transport.MASQUE.value else transport.value)) }
             val files = roles.map { java.io.File(app.filesDir, it.first.file) }
             val missing = roles.map { it.first }
                 .filterIndexed { i, _ -> !CfIdentityFiles.exists(files[i]) }

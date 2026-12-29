@@ -107,8 +107,7 @@ fun CfMethodCard(accounts: List<CloudAccount>) {
             val noConfig = scan.skippedReason?.endsWith("no_config") == true && connect.skippedReason?.endsWith("no_config") == true
             // None of the three carried a worker config: the summary's other two ways, WARP and MASQUE,
             // which it gives for both firewall types -- each tile's quick check (MLM Scout).
-            // The quick WARP check runs on the tunnel core; without it, it could only ever say "no".
-            val warp = if (noConfig || scan.ok || connect.ok || !com.mlmvpn.core.tunnel.TunnelEngine.isAvailable) null else {
+            val warp = if (noConfig || scan.ok || connect.ok) null else {
                 phase = Phase.WARP
                 try { ScoutEngine.quickWarp(context) { id -> warpStep = id } }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -134,8 +133,6 @@ fun CfMethodCard(accounts: List<CloudAccount>) {
                         (if (bothWarp) " MASQUE (the «MASQUE» tile) works too." else ""))
                 warp?.masque == true -> tr("روش‌های کلادفلر (ECH، IPv6، F&F) روی این شبکه جواب ندادند، ولی MASQUE کار می‌کند: از کاشی «ماسک» در صفحهٔ اصلی وصل شوید.",
                     "The Cloudflare ways (ECH, IPv6, F&F) did not work here, but MASQUE does: connect with the «MASQUE» tile on the home screen.")
-                !com.mlmvpn.core.tunnel.TunnelEngine.isAvailable -> tr("روش‌های کلادفلر روی این شبکه جواب ندادند ($tried روش آزمایش شد). WARP و MASQUE را از کاشی‌های صفحهٔ اصلی امتحان کنید.",
-                    "The Cloudflare ways did not work here (${scan.tried.size + connect.tried.size} tried). Try the WireGuard and MASQUE tiles on the home screen.")
                 skip != null -> tr("روش‌های کلادفلر روی این شبکه جواب ندادند ($tried روش آزمایش شد). WARP و MASQUE امتحان نشد: ${skipFa(skip)}",
                     "The Cloudflare ways did not work here (${scan.tried.size + connect.tried.size} tried). WARP and MASQUE were not tried: ${skipEn(skip)}")
                 warp != null -> tr("هیچ روشی روی این شبکه جواب نداد: نه روش‌های کلادفلر ($tried روش آزمایش شد)، نه WARP و MASQUE در بررسی سریع. «دوباره تست کن» در MLM Scout همهٔ حالت‌های آن دو را می‌سنجد.",

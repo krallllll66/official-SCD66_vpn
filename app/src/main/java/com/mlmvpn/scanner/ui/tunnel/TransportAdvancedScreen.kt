@@ -523,6 +523,7 @@ fun TransportAdvancedScreen(transport: Transport, onBack: () -> Unit) {
                 Transport.GEPH -> Unit
                 // «وارپ» likewise: CfWarpSettingsScreen.
                 Transport.CFWG -> Unit
+                Transport.SCD66 -> Unit
                 // «لنترن»'s own choices (routing, the server list) are on its screen; only the shared
                 // sections below apply here.
                 Transport.LANTERN -> Unit

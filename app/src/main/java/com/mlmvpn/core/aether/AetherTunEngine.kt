@@ -361,6 +361,7 @@ class AetherTunEngine(private val openTun: () -> Int, private val mtu: Int) : IV
                 verbose = o.optBoolean("verbose", false),
                 noDataCheck = o.optBoolean("noDataCheck", false),
                 wgPeer = o.optString("wgPeer").ifBlank { null },
+                peer = o.optString("peer").ifBlank { null },
             )
         }
 
@@ -507,6 +508,7 @@ class AetherTunEngine(private val openTun: () -> Int, private val mtu: Int) : IV
             // A pinned WireGuard endpoint -- the exit country's NAT64 gateway -- survives the trip
             // through the config string (the game booster's WireGuard route uses it).
             opts.wgPeer?.let { put("wgPeer", it) }
+            opts.peer?.let { put("peer", it) }
         }.toString()
     }
 }

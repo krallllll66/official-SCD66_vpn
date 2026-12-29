@@ -75,8 +75,8 @@ class IranProfilesBuilderTest {
             assertEquals(old.getJSONObject(i).getString("id"), merged.getJSONObject(i + 2).getString("id"))
             assertEquals(old.getJSONObject(i).getString("config"), merged.getJSONObject(i + 2).getString("config"))
         }
-        // The same files again: allowed, and nothing is added or changed.
-        assertEquals(merged.length(), JSONArray(IranProfilesBuilder.merge(merged.toString(), listOf(v52a, v52b))).length())
+        // The same files again: nothing new, nothing installed.
+        try { IranProfilesBuilder.merge(merged.toString(), listOf(v52a, v52b)); fail() } catch (_: IranProfilesBuilder.BuildError) {}
     }
 
 

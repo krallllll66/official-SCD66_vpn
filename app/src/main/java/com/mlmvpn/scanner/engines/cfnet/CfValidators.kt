@@ -390,7 +390,7 @@ class CfValidators(
         private val LIVE_RANGES = listOf("104.16.0.0/14", "104.24.0.0/15", "172.64.0.0/15", "172.67.0.0/16", "188.114.96.0/22", "104.21.0.0/16")
 
         fun isXrayShape(shape: TunnelShape): Boolean = shape in setOf(
-            TunnelShape.AS_IS, TunnelShape.CHROME, TunnelShape.FRAG_FP, TunnelShape.FRAG_MERGE, TunnelShape.FRAG_CHROME, TunnelShape.ECH,
+            TunnelShape.AS_IS, TunnelShape.CHROME, TunnelShape.FRAG_FP, TunnelShape.FRAG_CHROME, TunnelShape.ECH,
             TunnelShape.FIREFOX, TunnelShape.SAFARI, TunnelShape.RANDOMIZED, TunnelShape.IOS, TunnelShape.EDGE, TunnelShape.ANDROID,
         ) || shape in ShapeSpec.XHTTP_SHAPES
 

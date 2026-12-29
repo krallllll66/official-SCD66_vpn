@@ -16,7 +16,6 @@ object MethodView {
             TunnelShape.AS_IS -> "بدون تغییر (همان کانفیگ)" to "As the config is"
             TunnelShape.CHROME -> if (v6) "IPv6 با کروم" to "IPv6 with Chrome" else "کروم (بدون تغییر)" to "Chrome (unchanged)"
             TunnelShape.FRAG_FP -> "F&F (تکه‌کردن + فینگرپرینت)" to "F&F (fragment + fingerprint)"
-            TunnelShape.FRAG_MERGE -> "تکه‌کردن v68 (patterniha)" to "v68 fragment (patterniha)"
             TunnelShape.FRAG_CHROME -> "تکه‌کردن با کروم" to "Fragment with Chrome"
             TunnelShape.ECH -> "ECH" to "ECH"
             TunnelShape.FIREFOX -> "فینگرپرینت فایرفاکس" to "Firefox fingerprint"

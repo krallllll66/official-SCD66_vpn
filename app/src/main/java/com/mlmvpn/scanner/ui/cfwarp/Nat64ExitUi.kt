@@ -69,7 +69,7 @@ const val NAT64_EXIT_PAGE = "nat64_exit"
 
 /** The transports whose exit country a NAT64 gateway chooses: «وارپ», MASQUE and WireGuard. */
 fun Transport.hasNat64Exit(): Boolean =
-    this == Transport.CFWG || this == Transport.MASQUE || this == Transport.WIREGUARD
+    this == Transport.CFWG || this == Transport.MASQUE || this == Transport.WIREGUARD || this == Transport.SCD66
 
 /**
  * The transports with an exit country at all: the NAT64 three, and WARP-in-WARP too -- a free proxy
@@ -81,6 +81,7 @@ fun Transport.hasExitCountry(): Boolean = hasNat64Exit() || this == Transport.GO
 internal fun reconnectIfUp(ctx: Context) {
     val s = TunnelController.state.value
     if (s.active?.hasExitCountry() != true || s.stage != TunnelStage.RUNNING) return
+    if (TunnelController.usesAether(s.active)) { TunnelController.start(ctx, s.active); return }
     com.mlmvpn.scanner.utils.SafeStart.service(ctx, Intent(ctx, TunnelVpnService::class.java).setAction(TunnelVpnService.ACTION_RECONNECT))
 }
 

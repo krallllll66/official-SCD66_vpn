@@ -78,8 +78,6 @@ sealed class StoreSource {
         val branch: String,
         val paths: List<String>,
         val versionInContent: Regex? = null,
-        /** Append the commit time, so a change upstream under the same number is still an update. */
-        val everyCommit: Boolean = false,
     ) : StoreSource()
 
     /** Our own builds: only what the signed channel offers. */

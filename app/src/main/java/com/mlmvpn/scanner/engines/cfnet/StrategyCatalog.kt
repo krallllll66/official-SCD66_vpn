@@ -117,8 +117,6 @@ object StrategyCatalog {
         shape("chrome_v6", "کروم روی IPv6", SCAN_CONNECT, ShapeSpec(TunnelShape.CHROME, Family.V6), 0.40, 2, setOf(Prereq.IPV6_ROUTE))
         shape("fragfp_v4", "تکه‌کردن + فینگرپرینت", SCAN_CONNECT, ShapeSpec(TunnelShape.FRAG_FP, Family.V4), 0.60, 3)
         shape("fragfp_v6", "تکه‌کردن + فینگرپرینت روی IPv6", SCAN_CONNECT, ShapeSpec(TunnelShape.FRAG_FP, Family.V6), 0.50, 3, setOf(Prereq.IPV6_ROUTE))
-        shape("fragmerge_v4", "تکه‌کردن v68 (patterniha)", SCAN_CONNECT, ShapeSpec(TunnelShape.FRAG_MERGE, Family.V4), 0.62, 3)
-        shape("cfedge_fragmerge", "لبهٔ سالم + تکه‌کردن v68", SCAN_CONNECT, ShapeSpec(TunnelShape.FRAG_MERGE, Family.V4, AddressPolicy.CF_EDGE), 0.58, 4)
         shape("ech_v4", "ECH", SCAN_CONNECT, ShapeSpec(TunnelShape.ECH, Family.V4), 0.55, 3)
         shape("ech_v6", "ECH روی IPv6", SCAN_CONNECT, ShapeSpec(TunnelShape.ECH, Family.V6), 0.50, 3, setOf(Prereq.IPV6_ROUTE))
 

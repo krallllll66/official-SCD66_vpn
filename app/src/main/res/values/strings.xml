@@ -5766,4 +5766,5 @@ After that it builds the combinations itself, measures every one with a real req
     <string name="gereh_restore">Bring Gereh back</string>
     <string name="gereh_restore_info">Removed from its tile\'s menu; it comes back as on a first install</string>
     <string name="gereh_restored">Gereh is back on the home screen.</string>
+    <string name="home_warp_scd66" translatable="false">WARP SCD66</string>
 </resources>

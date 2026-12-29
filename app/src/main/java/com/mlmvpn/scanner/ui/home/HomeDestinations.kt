@@ -157,6 +157,7 @@ object HomeDestinations {
         HomeApp("masque",            R.string.home_masque,        Icons.Default.Bolt,          Blue, imageRes = R.drawable.ic_app_masque),
         HomeApp("wireguard",         R.string.home_wireguard,     Icons.Default.VpnKey,        Green, imageRes = R.drawable.ic_app_wireguard),
         HomeApp("warp_on_warp",      R.string.home_warp_on_warp,  Icons.Default.Layers,        Orange, glyphRes = R.drawable.ic_glyph_layers),
+        HomeApp("warp_scd66",        R.string.home_warp_scd66,    Icons.Default.Public,        Indigo, imageRes = R.drawable.ic_app_warp),
         // «وارپ»: plain WARP on an engine of its own, with the desktop's artwork.
         HomeApp("warp",              R.string.home_warp,          Icons.Default.Cloud,         Teal,   imageRes = R.drawable.ic_app_warp),
         // Psiphon's own mark, seated on the app's squircle in the red the mark is already
@@ -292,7 +293,7 @@ object HomeDestinations {
      */
     val BOARD_DEFAULT: List<String> = listOf(
         "scout",
-        "masque", "wireguard", "warp_on_warp", "warp",
+        "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp",
         "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
         "amnezia", "proton", "windscribe", "outline", "npv", "github", "freeconfig", "tgproxy",
         "game", "vpngate", "openvpn", "configstudio", "widgetstudio",
@@ -315,7 +316,7 @@ object HomeDestinations {
     }
 
     fun categoryOf(id: String): Category? = when (id) {
-        "masque", "wireguard", "warp_on_warp", "warp", "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
+        "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
         "amnezia", "proton", "windscribe", "outline", "npv", "github", "vpngate", "openvpn", "nodes" -> Category.CONNECT
         "freeconfig", "iran", "fronting", "sublink", "configstudio", "cloud" -> Category.CONFIGS
         "fixed_ip", "lan", "usage", "tutorial", "store", "scanner", "settings", "scout", "tgproxy", "widgetstudio" -> Category.TOOLS

@@ -74,6 +74,16 @@ enum class Transport(
         tint = HomeDestinations.Orange,
         glyphRes = R.drawable.ic_glyph_layers,
     ),
+    /** «WARP SCD66»: the Aether core's ways of getting out, tried one after another until one carries. */
+    SCD66(
+        id = "warp_scd66",
+        value = "scd66",
+        label = "WARP SCD66",
+        labelFa = "WARP SCD66",
+        icon = Icons.Default.Public,
+        tint = HomeDestinations.Indigo,
+        artRes = R.drawable.ic_app_warp,
+    ),
     PSIPHON(
         id = "psiphon",
         value = "psiphon",
@@ -159,6 +169,10 @@ enum class Transport(
             MASQUE -> S(R.string.traffic_goes_over_http_3_on_quic)
             WIREGUARD -> S(R.string.a_direct_warp_tunnel_the_fastest_option)
             GOOL -> S(R.string.a_wireguard_tunnel_inside_a_masque_tunnel)
+            SCD66 -> com.mlmvpn.scanner.store.tr(
+                "وارپ ترکیبی روی هستهٔ Aether: کشور انتخابی، وارپ‌درِوارپ، ماسک HTTP/3 و وایرگارد را به ترتیب امتحان می‌کند.",
+                "Combined WARP on the Aether core: tries the chosen country, WARP-in-WARP, MASQUE HTTP/3 and WireGuard in turn.",
+            )
             PSIPHON -> S(R.string.psiphon_s_own_network_with_a_three)
             TOR -> S(R.string.three_layers_of_encryption_over_all_of)
             GEPH -> S(R.string.geph_tagline)
@@ -185,6 +199,10 @@ enum class Transport(
             GOOL ->
                 S(R.string.reach_for_it_when_neither_layer_gets) +
                     S(R.string.mean_a_slower_connection_not_slower_traffic)
+            SCD66 -> com.mlmvpn.scanner.store.tr(
+                "اولین راهی که واقعاً داده رد کند نگه داشته می‌شود. کشور خروجی به IPv6 نیاز دارد.",
+                "The first way that really carries data is kept. An exit country needs IPv6.",
+            )
             PSIPHON ->
                 S(R.string.it_has_its_own_core_and_has) +
                     S(R.string.the_carrier_has_targeted_cloudflare_s_addresses)

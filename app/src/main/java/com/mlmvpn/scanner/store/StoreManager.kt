@@ -460,9 +460,8 @@ object StoreManager {
             urls(path).firstNotNullOfOrNull { u -> runCatching { StoreNet.getText(context, u, 2 * 1024 * 1024) }.onFailure { last = it as? Exception }.getOrNull() }
                 ?: throw last ?: StoreError("no URL")
         }
-        val number = s.versionInContent?.find(texts.first())?.groupValues?.get(1)
-        val version = if (number != null && s.everyCommit) "$number.${commit.stamp}"
-            else number ?: "${commit.date} (${commit.sha.take(7)})"
+        val version = s.versionInContent?.find(texts.first())?.groupValues?.get(1)
+            ?: "${commit.date} (${commit.sha.take(7)})"
         return StoreCandidate(
             version = version,
             notes = commit.message,
