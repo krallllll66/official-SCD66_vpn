@@ -118,6 +118,16 @@ object HomeDestinations {
      * that can only say «not yet» has no place on a user's phone. Remove an id here the day its
      * engine works. «URnetwork» and «NPV» left on 2026-10-20: both connect, and a release carries them.
      */
+    /**
+     * SCD66 build: only the methods that connect on the owner's line stay on the board. The code of the
+     * others is untouched; they are just not listed.
+     */
+    val HIDDEN: Set<String> = setOf(
+        "scout", "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor",
+        "urnetwork", "mae", "flux", "fenix", "tgproxy", "game", "configstudio", "antisanction",
+        "emergency_2", "emergency_3", "fixed_ip", "sublink",
+    )
+
     val IN_PROGRESS: Set<String> = setOf(
         // «گره» left on 2026-10-22: one-to-one chat works on its core (two phones, one Wi-Fi),
         // so a release carries it.
@@ -270,7 +280,7 @@ object HomeDestinations {
         // shared proxy answered 402 and could not be revived from Iran.
         HomeApp("emergency_2", R.string.home_emergency_2, Icons.Default.FlashOn, Red, opensAsModal = true, imageRes = R.drawable.ic_app_gscript),
         HomeApp("emergency_3",       R.string.home_emergency_3,   Icons.Default.VpnLock,       Red,    opensAsModal = true),
-    ).filter { showInProgress || it.id !in IN_PROGRESS }
+    ).filter { (showInProgress || it.id !in IN_PROGRESS) && it.id !in HIDDEN }
 
     /**
      * The folders a fresh board starts with, by key; members are destination ids, in order.
