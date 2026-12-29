@@ -56,7 +56,7 @@ object StoreNet {
         val url: String,
         val assets: List<Asset>,
     )
-    data class Commit(val sha: String, val date: String, val message: String, val url: String)
+    data class Commit(val sha: String, val date: String, val message: String, val url: String, val stamp: String = "")
 
     fun getText(context: Context, url: String, maxBytes: Int = 4 * 1024 * 1024): String {
         val req = Request.Builder().url(url)
@@ -112,6 +112,7 @@ object StoreNet {
             date = commit?.optJSONObject("committer")?.optString("date").orEmpty().take(10),
             message = commit?.optString("message").orEmpty().lineSequence().firstOrNull().orEmpty(),
             url = c.optString("html_url"),
+            stamp = commit?.optJSONObject("committer")?.optString("date").orEmpty().filter { it.isDigit() },
         )
     }
 
