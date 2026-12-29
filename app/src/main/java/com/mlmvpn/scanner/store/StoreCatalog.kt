@@ -32,6 +32,7 @@ import com.mlmvpn.scanner.R
 object StoreCatalog {
     private const val IRAN_FRAG_A = "Serverless-fragA.jsonc"
     private const val IRAN_FRAG_B = "Serverless-fragB.jsonc"
+    private const val IRAN_OOB = "Serverless-oob.jsonc"
 
 
     private val Blue = Color(0xFF0A84FF)
@@ -555,23 +556,24 @@ object StoreCatalog {
             developer = "patterniha", repo = "patterniha/Serverless-for-Iran",
             source = StoreSource.GithubFiles(
                 repo = "patterniha/Serverless-for-Iran", branch = "main",
-                paths = listOf(IRAN_FRAG_A, IRAN_FRAG_B),
+                paths = listOf(IRAN_FRAG_A, IRAN_FRAG_B, IRAN_OOB),
                 versionInContent = IranProfilesBuilder.VERSION,
+                everyCommit = true,
             ),
             icon = StoreIcon(Icons.Default.Flag, Green, imageRes = R.drawable.ic_app_iran),
             data = DataSpec(
                 "iran_profiles.json", DataSpec.Target.OVERLAY, json = true,
                 // What assets/iran_profiles.json was generated from.
-                shipped = "52",
+                shipped = "68.20261207033830",
                 build = { context, files ->
                     // Nothing already in the list is touched: the new version's own configs are
                     // added at the top (the user's rule, 2026-10-04). The list in use -- the Store's
                     // copy if one is installed, else the app's -- is the base.
                     val current = StoreFiles.open(context, "iran_profiles.json").bufferedReader().use { it.readText() }
-                    val merged = IranProfilesBuilder.merge(current, listOf(files.getValue(IRAN_FRAG_A), files.getValue(IRAN_FRAG_B)))
+                    val merged = IranProfilesBuilder.merge(current, listOf(IRAN_FRAG_A, IRAN_FRAG_B, IRAN_OOB).map(files::getValue))
                     // Nothing is installed before the core that will run it has accepted it.
                     val fresh = org.json.JSONArray(merged).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-                        .filter { o -> runCatching { org.json.JSONArray(current).let { c -> (0 until c.length()).none { c.getJSONObject(it).optString("id") == o.optString("id") } } }.getOrDefault(true) }
+                        .filter { o -> runCatching { org.json.JSONArray(current).let { c -> (0 until c.length()).none { c.getJSONObject(it).optString("config") == o.optString("config") } } }.getOrDefault(true) }
                     val native = com.mlmvpn.scanner.engines.cfdoctor.NativeProbe(context.applicationContext)
                     try {
                         for (o in fresh) {

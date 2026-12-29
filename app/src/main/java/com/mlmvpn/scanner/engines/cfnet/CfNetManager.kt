@@ -107,14 +107,15 @@ class CfNetManager private constructor(private val app: Context) {
     private suspend fun classify(base: VpnConfig, p: NetworkProfile): LineProbe? = withContext(Dispatchers.IO) {
         if (!CfUnfilter.isCloudflareFronted(base) || CfUnfilter.isLocalFront(base)) return@withContext null
         val rnd = java.security.SecureRandom()
-        val v4 = (runCatching { CfEdge.good(app, 1) }.getOrDefault(emptyList()) + FirewallFamily.EDGE_V4 +
-            EdgeGroups.random("104.16.0.0/14", rnd) + EdgeGroups.random("172.64.0.0/15", rnd)).distinct().take(4)
+        val v4 = (runCatching { CfEdge.good(app, 1) }.getOrDefault(emptyList()) + FirewallFamily.EDGE_V4 + "188.114.99.0" +
+            EdgeGroups.random("104.16.0.0/14", rnd) + EdgeGroups.random("172.64.0.0/15", rnd)).distinct().take(5)
         val v6 = if (!p.hasV6) emptyList() else
             (listOf(FirewallFamily.EDGE_V6) + runCatching { CfFamily.sampleV6(1) }.getOrDefault(emptyList())).distinct()
         // As written only when the link carries no handshake of its own: its own ECH would read as "open".
         val own = base.ech.isNotBlank() || base.cipherSuites.isNotBlank() || base.finalMask.isNotBlank()
         val ways = listOfNotNull(
             ProbeWay("dat_ech_v4", FirewallFamily.ECH, ShapeSpec(TunnelShape.ECH), v4),
+            ProbeWay("dat_fragmerge_v4", FirewallFamily.FF, ShapeSpec(TunnelShape.FRAG_MERGE), v4),
             ProbeWay("dat_fragfp_v4", FirewallFamily.FF, ShapeSpec(TunnelShape.FRAG_FP), v4),
             if (own) null else ProbeWay("dat_chrome_v4", FirewallFamily.OPEN, ShapeSpec(TunnelShape.CHROME), v4),
             // Chrome on Cloudflare's IPv6 is the «همراه اول»-type's second way.
