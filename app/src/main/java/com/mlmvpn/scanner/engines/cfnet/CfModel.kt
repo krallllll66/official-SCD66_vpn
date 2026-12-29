@@ -149,6 +149,7 @@ enum class TunnelShape(val key: String) {
     AS_IS("asis"),              // the config's own handshake, untouched -- the baseline every other shape is measured against
     CHROME("chrome"),           // uTLS chrome, no fragment
     FRAG_FP("fragfp"),          // unsafe fp + semi-python ciphers + finalmask tlshello-0-len (PattNG's method)
+    FRAG_MERGE("fragmerge"),    // FRAG_FP's hello with Serverless v68's mask: merge + two fragment passes
     FRAG_CHROME("fragchrome"),  // uTLS chrome + the same tlshello finalmask (uTLS kept on)
     ECH("ech"),                 // fp chrome, echConfigList cloudflare-ech.com+udp://1.1.1.1, no finalmask (the screenshot)
     // Fingerprint-only: each a different uTLS ClientHello the core ships (checked in libgojni.so).

@@ -79,6 +79,15 @@ object CfShape {
             .put(fragment("1-1", listOf("114", "1"), listOf("1"), "11")),
     )
 
+    /** Serverless v68's mask (patterniha): small writes merged, then the hello cut twice. Needs his core. */
+    fun finalMaskMerge(): JSONObject = JSONObject().put(
+        "tcp",
+        JSONArray()
+            .put(JSONObject().put("type", "merge").put("settings", JSONObject().put("times", 100).put("delayMs", 30).put("maxBytes", 16384)))
+            .put(fragment("tlshello", listOf("6", "32", "1"), listOf("0"), "0"))
+            .put(fragment("1-1", listOf("48", "1"), listOf("1"), "11")),
+    )
+
     /** The older F&F mask, `tlshello-5-94-1`: the first record cut at 5, then 94, then the rest. */
     fun finalMaskTlsHelloV1(): JSONObject = JSONObject().put(
         "tcp",
@@ -122,6 +131,7 @@ object CfShape {
             TunnelShape.AS_IS -> true
             TunnelShape.CHROME -> { applyFingerprint(tls, "chrome"); clearFragAndEch(stream, tls); true }
             TunnelShape.FRAG_FP -> { applyFragFp(stream, tls, network); true }
+            TunnelShape.FRAG_MERGE -> { stream.put("finalmask", finalMaskMerge()); applyFragFp(stream, tls, network); true }
             TunnelShape.FRAG_CHROME -> { applyFingerprint(tls, "chrome"); tls.remove("echConfigList"); stream.put("finalmask", finalMaskTlsHello()); true }
             TunnelShape.ECH -> { applyEch(tls, echValue()); stream.remove("finalmask"); true }
             TunnelShape.FIREFOX, TunnelShape.SAFARI, TunnelShape.RANDOMIZED,
@@ -205,6 +215,7 @@ object CfShape {
             // `cs` is what turns the `unsafe` fingerprint on (CfUnfilter.shape), and with it the ALPN
             // a WebSocket transport needs; the link's own `fp` stays for clients that ignore `cs`.
             TunnelShape.FRAG_FP -> mapOf("ech" to null, "cs" to CIPHER_SUITES, "fm" to mask)
+            TunnelShape.FRAG_MERGE -> mapOf("ech" to null, "cs" to CIPHER_SUITES, "fm" to finalMaskMerge().toString())
             TunnelShape.FRAG_CHROME -> mapOf("ech" to null, "cs" to null, "fm" to mask, "fp" to "chrome")
             TunnelShape.ECH -> mapOf("ech" to ECH_DEFAULT, "cs" to null, "fm" to null, "fp" to "chrome")
             TunnelShape.XHTTP_H2 -> if (!xhttp) emptyMap() else plain + mapOf("fp" to "chrome", "alpn" to "h2", "mode" to "packet-up")

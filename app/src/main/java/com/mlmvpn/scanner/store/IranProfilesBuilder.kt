@@ -210,40 +210,41 @@ object IranProfilesBuilder {
     }
 
     /**
-     * [existingList] with upstream's new files added -- and nothing else changed.
-     *
-     * The user's rule (2026-10-04): an update must not touch the configs already there; it adds
-     * the new version's configs (upstream publishes two, fragA and fragB) at the top, newest
-     * first. A file whose `remarks` the list already carries is not added twice. Throws when there
-     * is nothing new, or when a new file is not a whole, server-less config.
+     * [existingList] brought up to what upstream publishes now: a new release's files are added at
+     * the top, a file changed under the same `remarks` replaces its own row (same id), and every
+     * other row is left alone. Safe to run any number of times. Throws when a file is not a whole,
+     * server-less config.
      */
     fun merge(existingList: String, upstreamFiles: List<String>): String {
         val existing = JSONArray(existingList)
-        val have = HashSet<String>()
+        fun remarksOf(config: String) = runCatching { JSONObject(config).optString("remarks") }.getOrDefault("")
+        val have = HashMap<String, JSONObject>()
         for (i in 0 until existing.length()) {
             val o = existing.optJSONObject(i) ?: continue
-            runCatching { JSONObject(o.optString("config")).optString("remarks") }.getOrNull()?.let { if (it.isNotBlank()) have += it }
+            if (o.optString("method") != "stock") continue
+            val r = remarksOf(o.optString("config"))
+            if (r.isNotBlank()) have[r] = o
         }
-        val added = ArrayList<Profile>()
+        val added = ArrayList<JSONObject>()
         for (text in upstreamFiles) {
             val cfg = normalizeSource(text)
             val remarks = JSONObject(cfg).optString("remarks")
             val m = Regex("""Serverless-v(\d+)-?(.*)""").find(remarks)
                 ?: throw BuildError("no Serverless-vNN remarks in an upstream file")
-            if (remarks in have) continue
             val tag = m.groupValues[2].ifBlank { "${added.size + 1}" }
             val label = "v${m.groupValues[1]} $tag"
             assertServerless(JSONObject(cfg), label)
-            added += Profile("iran-v${m.groupValues[1]}-${tag.replace(Regex("[^A-Za-z0-9_-]"), "")}",
-                "$label — اصل پروژه", "stock", "", "همان‌طور که سازنده منتشر کرده.", cfg)
-            have += remarks
+            val row = have[remarks]
+            if (row != null) {
+                row.put("config", cfg)
+                continue
+            }
+            added += JSONObject().put("id", "iran-v${m.groupValues[1]}-${tag.replace(Regex("[^A-Za-z0-9_-]"), "")}")
+                .put("name", "$label — اصل پروژه").put("method", "stock").put("dns", "")
+                .put("note", "همان‌طور که سازنده منتشر کرده.").put("config", cfg)
         }
-        if (added.isEmpty()) throw BuildError("nothing new: the list already has these configs")
         val out = JSONArray()
-        added.forEach { p ->
-            out.put(JSONObject().put("id", p.id).put("name", p.name).put("method", p.method)
-                .put("dns", p.dns).put("note", p.note).put("config", p.config))
-        }
+        added.forEach { out.put(it) }
         for (i in 0 until existing.length()) out.put(existing.get(i))
         return out.toString()
     }

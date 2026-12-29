@@ -14,7 +14,7 @@ android {
     defaultConfig {
         applicationId "com.scd66.vpn"
         // patterniha's Xray core is built for Android 10 and up.
-        minSdk 24
+        minSdk 29
         targetSdk 34
         versionCode 600
         versionName "1.3.${project.findProperty('scdBuild') ?: '0'}"

@@ -40,8 +40,9 @@ unzip -p "$work/windscribe.apk" lib/arm64-v8a/libwg-go.so > app/src/main/jniLibs
 pin 2f483432104d15cde09069e93785ca0d786bd2edf651ca083c867264aa750934 app/src/main/jniLibs/arm64-v8a/libwsproxy.so
 
 mkdir -p app/libs
-get https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.6.1/libv2ray.aar app/libs/libv2ray.aar
-pin 00bde195d45037628f1750666df41eac3f87791af4a600025097bedb515b169c app/libs/libv2ray.aar
+# Xray core: patterniha's build (the Iran configs from v68 on require it).
+get https://github.com/patterniha/AndroidLibXrayLite/releases/download/v26.12.27/libv2ray.aar app/libs/libv2ray.aar
+pin b3de4fd0ba66d2d4a0cff38cb9cf3e2e4a4bafd372106be0cc04d4bf1b7826b8 app/libs/libv2ray.aar
 
 get https://github.com/Psiphon-Labs/psiphon-tunnel-core-Android-library/raw/master/ca/psiphon/psiphontunnel/2.0.39/psiphontunnel-2.0.39.aar app/libs/psiphontunnel-2.0.39.aar
 unzip -tq app/libs/psiphontunnel-2.0.39.aar
