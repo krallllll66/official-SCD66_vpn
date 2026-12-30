@@ -1096,6 +1096,62 @@ class CloudManager private constructor(private val context: Context) {
         true
     }
 
+    private fun bpbScript(bundled: String, settings: JSONObject, host: String): String {
+        val own = JSONObject(settings.toString()).put("mainDomain", host)
+        return "Object.assign(globalThis,{\"EMBEDED_SETTINGS\":$own});$bundled"
+    }
+
+    /** A Direct Upload Pages project carrying BPB as `_worker.js`; returns its `<name>.pages.dev`. */
+    private fun deployBpbPages(
+        client: OkHttpClient, account: CloudAccount, headers: Headers, name: String,
+        namespaceId: String, bundled: String, settings: JSONObject,
+    ): String {
+        val base = "https://api.cloudflare.com/client/v4/accounts/${account.accountId}/pages/projects"
+        fun call(request: Request): Pair<Int, JSONObject?> = client.newCall(request).execute().use { r ->
+            r.code to runCatching { JSONObject(r.body?.string() ?: "") }.getOrNull()
+        }
+        fun config() = JSONObject()
+            .put("compatibility_date", "2024-09-23")
+            .put("compatibility_flags", org.json.JSONArray().put("nodejs_compat"))
+            .put("kv_namespaces", JSONObject().put("kv", JSONObject().put("namespace_id", namespaceId)))
+        val project = JSONObject().put("name", name).put("production_branch", "main")
+            .put("deployment_configs", JSONObject().put("production", config()).put("preview", config()))
+        var (code, json) = call(Request.Builder().url(base).headers(headers)
+            .post(project.toString().toRequestBody("application/json".toMediaTypeOrNull())).build())
+        if (json?.optBoolean("success") != true) {
+            // Already there from an earlier deploy: use it.
+            val again = call(Request.Builder().url("$base/$name").headers(headers).get().build())
+            if (again.second?.optBoolean("success") != true) throw IllegalStateException("HTTP $code ${json?.optJSONArray("errors") ?: ""}")
+            json = again.second
+        }
+        val host = json?.optJSONObject("result")?.optString("subdomain")?.takeIf { it.isNotBlank() } ?: "$name.pages.dev"
+        val upload = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("manifest", "{}")
+            .addFormDataPart("branch", "main")
+            .addFormDataPart("_worker.js", "_worker.js",
+                bpbScript(bundled, settings, host).toRequestBody("application/javascript".toMediaTypeOrNull()))
+            .build()
+        val (deployCode, deployed) = call(Request.Builder().url("$base/$name/deployments").headers(headers).post(upload).build())
+        if (deployed?.optBoolean("success") != true) throw IllegalStateException("HTTP $deployCode ${deployed?.optJSONArray("errors") ?: ""}")
+        return host
+    }
+
+    /** Whether [host] answers over this phone's own line (any HTTP reply counts, 522 and 404 pages aside). */
+    private fun answersOnThisLine(host: String, tries: Int): Boolean {
+        val plain = OkHttpClient.Builder()
+            .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        repeat(tries) {
+            val ok = runCatching {
+                plain.newCall(Request.Builder().url("https://$host/").get().build()).execute().use { it.code < 500 }
+            }.getOrDefault(false)
+            if (ok) return true
+            Thread.sleep(5000)
+        }
+        return false
+    }
+
     suspend fun deployWorker(account: CloudAccount, onProgress: (Int, String) -> Unit): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val client = stageClient(com.mlmvpn.scanner.engines.cfnet.CfStage.DEPLOY)
         val connectivity = com.mlmvpn.scanner.engines.cfnet.CfNetManager.get(context)
@@ -1315,7 +1371,8 @@ class CloudManager private constructor(private val context: Context) {
                 put("dohUrl", "")
                 put("mainDomain", mainDomain)
             }
-            workerScript = "Object.assign(globalThis,{\"EMBEDED_SETTINGS\":$embededSettings});$workerScript"
+            val bundled = workerScript
+            workerScript = bpbScript(bundled, embededSettings, mainDomain)
 
             val metadata = JSONObject().apply {
                 put("main_module", "worker.js")
@@ -1374,7 +1431,26 @@ class CloudManager private constructor(private val context: Context) {
 
             // 7. Setup BPB panel password via KV directly
             onProgress(95, "Setting up panel...")
-            val finalUrl = "https://$workerName.$subdomain.workers.dev"
+            // The BPB author's second way, Cloudflare Pages: on lines where *.workers.dev is blocked
+            // the panel and its configs often still answer on *.pages.dev. Both are published, and the
+            // address this phone can actually reach is the one saved.
+            onProgress(90, "Publishing on Cloudflare Pages...")
+            val pages = runCatching {
+                deployBpbPages(client, account, authHeaders, workerName, namespaceId, bundled, embededSettings)
+            }
+            val pagesHost = pages.getOrNull()
+            onProgress(93, "Checking which address answers on this line...")
+            val pagesUp = pagesHost != null && answersOnThisLine(pagesHost, 9)
+            val workerUp = !pagesUp && answersOnThisLine(mainDomain, 3)
+            val finalUrl = when {
+                pagesUp -> "https://$pagesHost"
+                workerUp || pagesHost == null -> "https://$mainDomain"
+                else -> "https://$pagesHost"
+            }
+            val lineNote = buildString {
+                if (!pagesUp && !workerUp) append("\nهیچ‌کدام از دو آدرس هنوز از این خط جواب نداد؛ چند دقیقه بعد دوباره امتحان کنید.")
+                pages.exceptionOrNull()?.let { append("\nPages ساخته نشد: ${it.message?.take(300)}") }
+            }
             val setPassReq = Request.Builder()
                 .url("https://api.cloudflare.com/client/v4/accounts/${account.accountId}/storage/kv/namespaces/$namespaceId/values/pwd")
                 .headers(authHeaders)
@@ -1398,7 +1474,7 @@ class CloudManager private constructor(private val context: Context) {
             
             onProgress(100, "Done!")
 
-            Pair(true, "Deployment Successful! URL: $finalUrl")
+            Pair(true, "Deployment Successful! URL: $finalUrl$lineNote")
 
         } catch (e: Exception) {
             Pair(false, "Error: ${e.message}")
