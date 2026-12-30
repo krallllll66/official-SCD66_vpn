@@ -66,7 +66,7 @@ import java.util.Locale
  * pop-ups.
  */
 @Composable
-fun OpenVpnScreen(onBack: () -> Unit, onStore: () -> Unit, onIran: () -> Unit, visible: Boolean = true) {
+fun OpenVpnScreen(onBack: () -> Unit, onStore: () -> Unit, visible: Boolean = true) {
     val context = LocalContext.current
     val vm = remember(context) {
         val owner = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
@@ -189,7 +189,6 @@ fun OpenVpnScreen(onBack: () -> Unit, onStore: () -> Unit, onIran: () -> Unit, v
         )
         Page.GUIDE -> GuidePage(
             onBack = { page = Page.MAIN },
-            onIran = onIran,
             onStore = onStore,
             onSite = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tunnelbear.com/account"))) } /* no browser installed: crash #576 */ },
         )
@@ -681,9 +680,9 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit, type
 // ── guide ──────────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun GuidePage(onBack: () -> Unit, onIran: () -> Unit, onStore: () -> Unit, onSite: () -> Unit) {
+private fun GuidePage(onBack: () -> Unit, onStore: () -> Unit, onSite: () -> Unit) {
     val steps = listOf(
-        tr("یکی از کانفیگ‌های «کانفیگ ایران» را وصل کنید تا سایت TunnelBear باز شود.", "Connect one of the «Iran config» configs so TunnelBear's site opens."),
+        tr("با یکی از روش‌های برنامه وصل شوید تا سایت TunnelBear باز شود.", "Connect with one of the app's methods so TunnelBear's site opens."),
         tr("در سایت TunnelBear حساب بسازید یا وارد شوید و ایمیل را تأیید کنید.", "Create or sign in to a TunnelBear account and confirm the email."),
         tr("به اینجا برگردید و ایمیل و رمز را در «حساب» وارد کنید.", "Come back and enter the email and password under «Account»."),
         tr("در «سرور» تأخیر همه را بسنجید و سریع‌ترین را بزنید.", "Under «Server», measure all and pick the fastest."),
@@ -706,7 +705,6 @@ private fun GuidePage(onBack: () -> Unit, onIran: () -> Unit, onStore: () -> Uni
         SettingsFooter(tr("سهمیه و شرایط هر حساب را خود TunnelBear تعیین می‌کند. اندروید فقط یک VPN را هم‌زمان نگه می‌دارد؛ اتصال OpenVPN اتصال قبلی را جایگزین می‌کند.",
             "TunnelBear sets each account's quota and terms. Android keeps one VPN at a time; connecting OpenVPN replaces the previous one."))
         SettingsGroup {
-            SettingsRow(tr("باز کردن «کانفیگ ایران»", "Open «Iran config»"), Icons.Default.Flag, Ios.Green, onClick = onIran)
             Separator()
             SettingsActionRow(tr("صفحهٔ حساب TunnelBear", "TunnelBear account page"), Icons.Default.OpenInNew, Ios.Teal, onClick = onSite)
             Separator()

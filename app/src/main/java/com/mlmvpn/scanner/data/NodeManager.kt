@@ -453,6 +453,8 @@ class NodeManager private constructor(context: Context) {
      */
     private fun injectDefaultConfigs() {
         nodes.removeAll { it.id.startsWith("default_mlmvpn_") }
+        // No built-in Iran configs any more: JSON configs are added by hand and run on the same core.
+        if (true) return
 
         val raw = try {
             com.mlmvpn.scanner.store.StoreFiles.open(appContext, "iran_profiles.json").bufferedReader().use { it.readText() }

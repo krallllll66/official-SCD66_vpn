@@ -16,7 +16,6 @@ import com.mlmvpn.scanner.engines.scout.adapters.FrontingAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.GephAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.GithubAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.GoogleScriptAdapter
-import com.mlmvpn.scanner.engines.scout.adapters.IranConfigAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.MaeAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.MyConfigsAdapter
 import com.mlmvpn.scanner.engines.scout.adapters.NpvAdapter
@@ -176,7 +175,7 @@ object ScoutRegistry {
         } + listOf(
             QuickConnectAdapter, FluxAdapter, AmneziaAdapter, FreeConfigAdapter, VpnGateAdapter, OpenVpnAdapter,
             CloudPanelsAdapter, MyConfigsAdapter, MaeAdapter, FenixAdapter, ProtonAdapter, WindscribeAdapter, OutlineAdapter, NpvAdapter,
-            GithubAdapter, GoogleScriptAdapter, AntiSanctionAdapter, IranConfigAdapter, SniAdapter, FrontingAdapter,
+            GithubAdapter, GoogleScriptAdapter, AntiSanctionAdapter, SniAdapter, FrontingAdapter,
         ))
             // Not a method whose tile this build does not show (HomeDestinations.IN_PROGRESS in a release).
             .filter { homeApp(it.homeId) != null }

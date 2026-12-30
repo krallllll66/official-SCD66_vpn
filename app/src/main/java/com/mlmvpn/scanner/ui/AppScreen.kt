@@ -506,7 +506,7 @@ fun AppScreen() {
                         Box(modifier = Modifier.fillMaxSize().offset(x = if (activeTab == "openvpn") 0.dp else 10000.dp)) {
                             CompositionLocalProvider(LocalTabVisible provides (activeTab == "openvpn")) {
                                 OpenVpnScreen(onBack = { goBack() }, onStore = { openTab("store") },
-                                    onIran = { activeModal = "iran" }, visible = activeTab == "openvpn")
+                                    visible = activeTab == "openvpn")
                             }
                         }
                     }
@@ -689,7 +689,6 @@ fun AppScreen() {
                 "emergency_2" -> com.mlmvpn.scanner.ui.emergency.EmergencyLevel2Screen(onBack = { activeModal = null })
                 "emergency_3" -> com.mlmvpn.scanner.ui.emergency.EmergencyLevel3Screen(onBack = { activeModal = null })
                 "antisanction" -> com.mlmvpn.scanner.ui.sanction.AntiSanctionScreen(onBack = { activeModal = null })
-                "iran" -> com.mlmvpn.scanner.ui.home.IranConfigsScreen(onBack = { activeModal = null })
                 "fronting" -> com.mlmvpn.scanner.ui.home.DomainFrontingScreen(onBack = { activeModal = null })
             }
         }

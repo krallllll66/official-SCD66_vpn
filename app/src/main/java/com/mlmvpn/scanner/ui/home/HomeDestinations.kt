@@ -250,14 +250,6 @@ object HomeDestinations {
         // a last resort, it is a different technique -- no server anywhere in the path.
         // The country's own outline, on white. Flag/Green stay as the fallback glyph the tile
         // draws if the artwork is ever missing; see HomeApp.imageRes.
-        HomeApp(
-            "iran",
-            R.string.home_iran,
-            Icons.Default.Flag,
-            Green,
-            opensAsModal = true,
-            imageRes = R.drawable.ic_app_iran,
-        ),
         HomeApp("fronting", R.string.home_fronting, Icons.Default.SwapHoriz, Yellow, opensAsModal = true, glyphRes = R.drawable.ic_glyph_swap),
         HomeApp("usage",             R.string.home_usage,         Icons.Default.BarChart,      Yellow, glyphRes = R.drawable.ic_glyph_bars),
         HomeApp("tutorial",          R.string.home_tutorial,      Icons.Default.School,        Orange, glyphRes = R.drawable.ic_glyph_book),
@@ -297,7 +289,7 @@ object HomeDestinations {
         "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
         "amnezia", "proton", "windscribe", "outline", "npv", "github", "freeconfig", "tgproxy",
         "game", "vpngate", "openvpn", "configstudio", "widgetstudio",
-        "store", "antisanction", "iran", "fronting",
+        "store", "antisanction", "fronting",
         "@tools", "emergency_2", "emergency_3",
     )
 
@@ -318,7 +310,7 @@ object HomeDestinations {
     fun categoryOf(id: String): Category? = when (id) {
         "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
         "amnezia", "proton", "windscribe", "outline", "npv", "github", "vpngate", "openvpn", "nodes" -> Category.CONNECT
-        "freeconfig", "iran", "fronting", "sublink", "configstudio", "cloud" -> Category.CONFIGS
+        "freeconfig", "fronting", "sublink", "configstudio", "cloud" -> Category.CONFIGS
         "fixed_ip", "lan", "usage", "tutorial", "store", "scanner", "settings", "scout", "tgproxy", "widgetstudio" -> Category.TOOLS
         "game" -> Category.GAMES
         "emergency_2", "emergency_3", "antisanction" -> Category.EMERGENCY
