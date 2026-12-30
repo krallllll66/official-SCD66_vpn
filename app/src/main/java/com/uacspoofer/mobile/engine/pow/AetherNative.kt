@@ -10,8 +10,8 @@ import java.util.concurrent.atomic.AtomicLong
 object AetherNative {
     private val libraryLoad = lazy {
         runCatching {
-            System.loadLibrary("aether")
-            System.loadLibrary("aether_jni")
+            System.loadLibrary("powcor")
+            System.loadLibrary("powcor_jni")
         }.exceptionOrNull()?.message
     }
 
