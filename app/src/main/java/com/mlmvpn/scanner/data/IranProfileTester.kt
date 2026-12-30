@@ -95,7 +95,10 @@ object IranProfileTester {
         // In the test host process (XrayHosts): a config that panics Xray ends that process, not the app.
         val core = com.mlmvpn.core.warp.VlessXrayInjector(0, quiet = true)
         try {
-            if (!core.start(context, json, port)) return Verdict(Level.FAIL, 0, "هسته کانفیگ را نپذیرفت")
+            if (!core.start(context, json, port)) {
+                val why = core.lastError?.trim()?.takeLast(160)
+                return Verdict(Level.FAIL, 0, "هسته کانفیگ را نپذیرفت" + (if (why.isNullOrEmpty()) "" else ": $why"))
+            }
             if (!runInterruptible { listening(port, 3_000) }) return Verdict(Level.FAIL, 0, "اجرا نشد")
             runInterruptible { https204(tls, port, FILTERED, FILTERED_MS) }?.let { return Verdict(Level.OK, it, "") }
             runInterruptible { https204(tls, port, OPEN, OPEN_MS) }?.let { return Verdict(Level.PARTIAL, it, "یوتیوب باز نشد") }

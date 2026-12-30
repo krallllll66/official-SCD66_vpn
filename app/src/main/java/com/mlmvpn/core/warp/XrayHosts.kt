@@ -92,6 +92,9 @@ object XrayHosts {
     class RemoteCore(private val host: Host, private val fd: Int, private val onLost: (() -> Unit)?, private val log: Boolean = true) {
         private val id = "core-${android.os.Process.myPid()}-${seq.incrementAndGet()}"
         @Volatile private var up = false
+        /** What the host's core said when it would not start. */
+        @Volatile var error: String? = null
+            private set
 
         fun start(context: Context, config: String): Boolean {
             // The core's own copy of the tun: Binder hands the host a descriptor of its own, and this
@@ -112,6 +115,7 @@ object XrayHosts {
                     val r = host.client.callDetailed(context, XrayCoreHostService.MSG_START, data, START_TIMEOUT_MS)
                     r.reply?.let { reply ->
                         up = reply.getBoolean(XrayCoreHostService.KEY_OK)
+                        error = reply.getString(XrayCoreHostService.KEY_ERROR)
                         if (!up) host.live -= this
                         return up
                     }
@@ -176,6 +180,7 @@ open class XrayCoreHostService : Service() {
         const val KEY_LOG = "log"
         const val KEY_LINE = "line"
         const val KEY_OK = "ok"
+        const val KEY_ERROR = "error"
         const val KEY_TAGS = "tags"
         const val KEY_BYTES = "bytes"
     }
@@ -214,9 +219,9 @@ open class XrayCoreHostService : Service() {
                         }
                         val ok = config != null && (tun == null || fd > 0) && core.start(applicationContext, config)
                         if (ok) cores[id] = Entry(core) else core.stop()
-                        reply(replyTo, Bundle().apply { putBoolean(KEY_OK, ok) })
+                        reply(replyTo, Bundle().apply { putBoolean(KEY_OK, ok); if (!ok) putString(KEY_ERROR, core.lastError?.takeLast(600)) })
                     } catch (t: Throwable) {
-                        reply(replyTo, Bundle().apply { putBoolean(KEY_OK, false) })
+                        reply(replyTo, Bundle().apply { putBoolean(KEY_OK, false); putString(KEY_ERROR, t.toString().take(600)) })
                     } finally {
                         busy.decrementAndGet()
                         main.post { exitIfIdle() }

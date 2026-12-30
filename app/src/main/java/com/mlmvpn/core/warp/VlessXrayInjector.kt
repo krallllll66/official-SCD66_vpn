@@ -202,6 +202,7 @@ class VlessXrayInjector(
             val lost: (() -> Unit)? = if (isTunnel) ({ onTunnelLost?.invoke() }) else null
             val r = XrayHosts.RemoteCore(where, fd, lost, log = !quiet)
             val started = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { r.start(app, config) }
+            failure = r.error
             if (started) {
                 remote = r
                 if (isTunnel) tunnel = r

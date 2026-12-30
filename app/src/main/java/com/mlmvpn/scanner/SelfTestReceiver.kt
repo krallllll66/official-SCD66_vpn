@@ -4,31 +4,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.mlmvpn.scanner.engines.cfdoctor.NativeProbe
-import kotlinx.coroutines.runBlocking
 
 /**
- * CI only (not exported: `adb root` is needed to reach it): starts the Iran profiles in the Xray
- * core the way the app's two testers do, and writes what happened to logcat.
+ * CI only (not exported: `adb root` is needed to reach it): connects MASQUE and WireGuard and writes
+ * what happened to logcat. Xray is not run here: it dies with SIGILL on the emulator's ARM translation.
  */
 class SelfTestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         Thread {
-            runCatching {
-                runBlocking {
-                    val arr = org.json.JSONArray(app.assets.open("iran_profiles.json").bufferedReader().use { it.readText() })
-                    for (i in 0 until minOf(arr.length(), 4)) {
-                        val o = arr.getJSONObject(i)
-                        val config = o.getString("config")
-                        val (code, ms) = NativeProbe(app).withCore(config, keepRouting = true) { 1 }
-                        Log.i(TAG, "probe ${o.optString("id")}: $code $ms")
-                        val core = com.mlmvpn.core.warp.VlessXrayInjector(0)
-                        Log.i(TAG, "host ${o.optString("id")}: ${core.start(app, config, 0)}")
-                        core.stop()
-                    }
-                }
-            }.onFailure { Log.e(TAG, "self test failed", it) }
             runCatching { aether(app) }.onFailure { Log.e(TAG, "aether test failed", it) }
             Log.i(TAG, "done")
         }.start()
