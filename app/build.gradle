@@ -157,6 +157,7 @@ android.applicationVariants.all { variant ->
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
+    implementation "org.bouncycastle:bcpkix-jdk18on:1.78.1"
     implementation 'com.google.code.gson:gson:2.10.1'
     
     constraints {

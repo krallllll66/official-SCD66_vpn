@@ -7,6 +7,7 @@ import java.net.Socket
 internal object DomesticDirect {
     fun ensure(context: Context) = Unit
     fun applyEnabled(enabled: Boolean) = Unit
+    fun isDomesticHost(host: String): Boolean = false
 }
 
 internal class DomesticConnect {
