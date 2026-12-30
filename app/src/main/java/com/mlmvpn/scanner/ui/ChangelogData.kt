@@ -37,7 +37,7 @@ fun changelogVersions(isFa: Boolean): List<ChangelogVersion> = listOf(
         listOf(
             ChangelogItem(
                 if (isFa) "پایهٔ تازهٔ SCD66 VPN" else "New SCD66 VPN base",
-                if (isFa) "بر پایهٔ mlmvpn (سازندهٔ اصلی: mlmvpn، مجوز GPL-3.0)، بدون گره."
+                if (isFa) "بر پایهٔ SCD (سازندهٔ اصلی: SCD، مجوز GPL-3.0)، بدون گره."
                 else "Built on mlmvpn (original developer: mlmvpn, GPL-3.0), without Gereh.",
                 Icons.Default.Star
             ),

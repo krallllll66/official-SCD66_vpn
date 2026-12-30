@@ -242,7 +242,7 @@ fun AboutScreen(
             )
             Separator()
             SettingsRow(
-                title = if (isFa) "سازندهٔ اصلی: mlmvpn" else "Original developer: mlmvpn",
+                title = if (isFa) "سازندهٔ اصلی: SCD" else "Original developer: mlmvpn",
                 subtitle = "github.com/mlmvpn",
                 icon = Icons.Default.Code,
                 tint = Ios.Gray,

@@ -1722,7 +1722,7 @@ fun getFaqsEn(): List<FaqItem> = listOf(
 
     FaqItem("What is \"Quick Connect\" and how is it different from the rest of the app?", "Quick Connect is one of the icons on the app's home screen: a ready-made list of thousands of public servers that the app downloads itself. No account, no panel to deploy, no config to paste. The difference from the cloud panel is that there the server is your own, on your own Cloudflare account (more stable, but you have to deploy it once), while here the servers are public and shared (instant, but their quality is not guaranteed). Full walkthrough in Tutorials, number 18."),
 
-    FaqItem("Where is the MLM Gateway (VPN Gate)?", "On the home screen, as an icon labelled \"MLM Gateway\". It is otherwise unchanged and every one of its features is where it was. If you cannot find it, you may have moved it yourself."),
+    FaqItem("Where is the SCD Gateway (VPN Gate)?", "On the home screen, as an icon labelled \"SCD Gateway\". It is otherwise unchanged and every one of its features is where it was. If you cannot find it, you may have moved it yourself."),
 
     FaqItem("In Quick Connect, what does the green tick next to a server mean?", "It means that server's country is no longer the list's claim — it has been measured. After you actually connect, the app asks Cloudflare through that same tunnel where the traffic came out. If the answer differs from the previous flag, the server moves to its real country for good and you are told. The reason: when someone picks a country, the point is to come out in that country."),
 

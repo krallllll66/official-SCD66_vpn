@@ -93,7 +93,7 @@ class VpnTileService : TileService() {
         // MLM Scout is measuring the line itself: a tunnel now would make every number about the
         // tunnel instead. The tile has no screen to ask on, so it says why and does nothing.
         if (com.mlmvpn.scanner.engines.scout.ScoutEngine.isRunning()) {
-            toast(com.mlmvpn.scanner.store.tr("MLM Scout در حال بررسی است؛ اول آن را متوقف کنید", "MLM Scout is running; stop it first"))
+            toast(com.mlmvpn.scanner.store.tr("SCD Scout در حال بررسی است؛ اول آن را متوقف کنید", "SCD Scout is running; stop it first"))
             return
         }
 

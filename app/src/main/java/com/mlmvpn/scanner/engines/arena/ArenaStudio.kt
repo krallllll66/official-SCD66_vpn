@@ -54,7 +54,7 @@ object ArenaStudio {
         val has = mlm.getUsers(account)?.any { it.username == ArenaPanels.ARENA_USER } == true
         if (!has) mlm.createUser(account, com.mlmvpn.scanner.engines.mlm.MlmCreateUserRequest(ArenaPanels.ARENA_USER, null, null, null))
         android.util.Log.i("Arena", "MLM via the old panel: arena user existed=$has")
-        mlm.getUserConfigs(account, ArenaPanels.ARENA_USER).ifEmpty { error(com.mlmvpn.scanner.store.tr("پنل MLM برای کاربر مسابقه کانفیگی نداد", "The MLM panel gave the arena user no config")) }
+        mlm.getUserConfigs(account, ArenaPanels.ARENA_USER).ifEmpty { error(com.mlmvpn.scanner.store.tr("پنل SCD برای کاربر مسابقه کانفیگی نداد", "The MLM panel gave the arena user no config")) }
     }
 
     /** A base64 (or plain) link list, without the 127.0.0.1 information entries. */

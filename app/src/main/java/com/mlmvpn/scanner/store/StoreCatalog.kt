@@ -405,7 +405,7 @@ object StoreCatalog {
         ),
         StoreItem(
             id = "studio", kind = StoreKind.WORKER,
-            titleFa = "پنل MLM (کانفیگ استدیو)", titleEn = "MLM panel (Config Studio)",
+            titleFa = "پنل SCD (کانفیگ استدیو)", titleEn = "MLM panel (Config Studio)",
             subtitleFa = "کاربران، کانفیگ‌ها و ساب", subtitleEn = "Users, configs and subscriptions",
             developer = "SCD66 VPN", repo = "mlmvpn/mlmvpn_android",
             source = StoreSource.Channel,

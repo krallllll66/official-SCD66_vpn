@@ -8,11 +8,17 @@ pin() { echo "$1  $2" | sha256sum -c -; }
 # Libraries and data files from the public GPL-3.0 release of the original project.
 get https://github.com/mlmvpn/mlmvpn_android/releases/download/v1.2.49/mlmvpn-1.2.49-arm64-v8a-release.apk "$work/mlm.apk"
 pin fc4e76ee716b97e319858b84a6a38ea13dabb69ed27211d17b91ed46b8584071 "$work/mlm.apk"
-for lib in libtun2proxy libtun2socks libhev-socks5-tunnel librstaspoof libmlmdirect; do
+# Only psiphon's tun2socks still comes from that APK; no other binary of the original project is shipped.
+for lib in libtun2socks; do
   unzip -p "$work/mlm.apk" "lib/arm64-v8a/$lib.so" > "app/src/main/jniLibs/arm64-v8a/$lib.so"
 done
 unzip -qn "$work/mlm.apk" 'assets/geoip*' 'assets/geosite.dat' 'assets/smart_iran/*' 'assets/direct/*' \
   'assets/argo/*' 'assets/mami/*' -d app/src/main
+
+# tun2proxy, from its developer's own release.
+get https://github.com/tun2proxy/tun2proxy/releases/download/v0.8.10/tun2proxy-android-libs.zip "$work/t2p.zip"
+pin 01d2e269e8dabae475129c8a6e90c8efbf5a9405699868fc44edfe89990b20ae "$work/t2p.zip"
+unzip -p "$work/t2p.zip" '*arm64-v8a/libtun2proxy.so' > app/src/main/jniLibs/arm64-v8a/libtun2proxy.so
 
 # Google Script core, from its developer's own release.
 get https://github.com/therealaleph/MasterHttpRelayVPN-RUST/releases/download/v1.9.38/mhrv-rs-android-arm64-v8a-v1.9.38.apk "$work/mhrv.apk"

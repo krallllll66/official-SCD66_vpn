@@ -54,7 +54,7 @@ fun ScanGuardHost() {
         shape = CardShape,
         title = {
             Text(
-                if (scout) com.mlmvpn.scanner.store.tr("MLM Scout در حال بررسی است", "MLM Scout is running")
+                if (scout) com.mlmvpn.scanner.store.tr("SCD Scout در حال بررسی است", "SCD Scout is running")
                 else stringResource(R.string.scan_busy_title),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
