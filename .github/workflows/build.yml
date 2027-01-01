@@ -47,6 +47,15 @@ jobs:
       - name: Build OpenVPN core (libmlmopenvpn.so)
         continue-on-error: true
         run: bash scripts/build-openvpn.sh
+      - name: Build PoW JNI bridge (libpowcor_jni.so)
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264" >/dev/null
+          NDK="$ANDROID_HOME/ndk/26.3.11579264"
+          CXX="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++"
+          J=app/src/main/jniLibs/arm64-v8a
+          "$CXX" -shared -fPIC -O2 -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
+            -o "$J/libpowcor_jni.so" app/src/main/cpp/pow_jni.cpp "$J/libpowcor.so" -llog
+          readelf -d "$J/libpowcor_jni.so" | grep NEEDED
       - uses: gradle/actions/setup-gradle@v4
       - name: Signing key
         env:
