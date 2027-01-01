@@ -1,5 +1,7 @@
 package com.mlmvpn.scanner.pow
 
+import com.mlmvpn.scanner.method.PowState
+import com.mlmvpn.scanner.method.Snapshot
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -83,7 +85,7 @@ class PowVpnService : VpnService() {
         val failed = failure
         PowState.write(
             this,
-            PowState.Snapshot(
+            Snapshot(
                 phase = if (failed != null) "FAILED" else if (closing) "IDLE" else s.phase.name.let { if (it == "IDLE") "STARTING" else it },
                 percent = s.progressPercent,
                 detail = failed ?: s.detail,

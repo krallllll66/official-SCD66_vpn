@@ -1,5 +1,7 @@
 package com.mlmvpn.scanner.ui.pow
 
+import com.mlmvpn.scanner.method.PowState
+import com.mlmvpn.scanner.method.Snapshot
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
@@ -20,7 +22,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.data.VpnSwitch
-import com.mlmvpn.scanner.pow.PowState
 import com.mlmvpn.scanner.pow.PowVpnService
 import com.mlmvpn.scanner.store.tr
 import com.mlmvpn.scanner.ui.settings.Ios
@@ -59,7 +60,7 @@ private fun Main(onBack: () -> Unit, openSettings: () -> Unit) {
     }
     fun start() {
         VpnSwitch.stopAll(context)
-        PowState.write(context, PowState.Snapshot(phase = "STARTING"))
+        PowState.write(context, Snapshot(phase = "STARTING"))
         PowVpnService.connect(context)
         state = PowState.read(context)
     }

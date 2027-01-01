@@ -5132,6 +5132,7 @@
     <string name="nat64_copied">已复制 %1$s 的 WireGuard 配置</string>
     <string name="nat64_copy_needs_identity">请先用 WARP 连接一次，以创建它的身份</string>
     <string name="pow_title">PoW</string>
+    <string name="foxy_title">Foxy</string>
     <string name="fenix_title">FENIX</string>
     <string name="fenix_tagline">Firefox 的免费 VPN，使用你自己的账户：33 个国家，每月 50 GB</string>
     <string name="fenix_check_title">Mozilla 验证</string>

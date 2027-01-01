@@ -123,6 +123,18 @@
                 <action android:name="android.net.VpnService" />
             </intent-filter>
         </service>
+        <!-- Foxy (Firefox account VPN): its own VPN service and process. -->
+        <service
+            android:name="com.mlmvpn.scanner.foxy.FoxyVpnService"
+            android:exported="false"
+            android:process=":foxyvpn"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="VPN tunnel" />
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
         <service android:name="com.uacspoofer.mobile.engine.pow.PowPsiphonService" android:exported="false" android:process=":uacpow" />
         <service android:name="com.uacspoofer.mobile.engine.pow.PowPsiphonSidecarService" android:exported="false" android:process=":uacpow2" />
 

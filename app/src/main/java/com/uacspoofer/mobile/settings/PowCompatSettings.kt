@@ -9,6 +9,8 @@ const val CONNECTION_MODE_PROXY = "proxy"
 data class AdvancedSettingsData(
     val connectionMode: String = CONNECTION_MODE_TUNNEL,
     val socksPort: Int = 10808,
+    val tunMtu: Int = 1400,
+    val tunAddress: String = "10.44.0.2",
 )
 
 internal data class NetworkGuardSettings(val iranDirect: Boolean = false)

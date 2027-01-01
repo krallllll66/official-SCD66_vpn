@@ -79,3 +79,11 @@
 # The native OpenVPN adapter calls these callbacks and JNI entry points by name.
 -keep class com.mlmvpn.scanner.openvpn.OpenVpnNative { *; }
 -keepclassmembers class com.mlmvpn.scanner.openvpn.OpenVpnService$Session { *; }
+
+# Foxy transport
+-keep class io.netty.** { *; }
+-dontwarn io.netty.**
+-keep class org.conscrypt.** { *; }
+-dontwarn org.conscrypt.**
+-keep class com.google.crypto.tink.** { *; }
+-dontwarn com.google.errorprone.annotations.**

@@ -60,7 +60,10 @@ object VpnSwitch {
             if (fenix.isInitialized() && fenix.conn.value !is com.mlmvpn.scanner.engines.fenix.FenixEngine.Conn.Idle) fenix.disconnectAsync(app)
         }
         runCatching {
-            if (com.mlmvpn.scanner.pow.PowState.read(app).active) com.mlmvpn.scanner.pow.PowVpnService.disconnect(app)
+            if (com.mlmvpn.scanner.method.PowState.read(app).active) com.mlmvpn.scanner.pow.PowVpnService.disconnect(app)
+        }
+        runCatching {
+            if (com.mlmvpn.scanner.method.FoxyState.read(app).active) com.mlmvpn.scanner.foxy.FoxyVpnService.disconnect(app)
         }
         runCatching { com.mlmvpn.scanner.openvpn.OpenVpnRuntime.disconnect(app) }
         if (TunnelStatus.isActive()) {
