@@ -5131,6 +5131,7 @@
     <string name="nat64_add">Добавить</string>
     <string name="nat64_copied">Конфиг WireGuard для %1$s скопирован</string>
     <string name="nat64_copy_needs_identity">Сначала один раз подключитесь через WARP, чтобы создалась его идентичность</string>
+    <string name="pow_title">PoW</string>
     <string name="fenix_title">FENIX</string>
     <string name="fenix_tagline">Бесплатный VPN Firefox на вашем собственном аккаунте: 33 страны, 50 ГБ в месяц</string>
     <string name="fenix_check_title">Проверка Mozilla</string>

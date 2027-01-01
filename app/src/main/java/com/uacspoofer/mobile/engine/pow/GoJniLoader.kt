@@ -4,8 +4,8 @@ import android.os.Build
 import java.io.File
 
 object GoJniLoader {
-    const val XRAY_LIBRARY = "gojni"
-    const val POW_LIBRARY = "gopsi"
+    const val XRAY_LIBRARY = "pgjni" // unused here: only Psiphon loads through this
+    const val POW_LIBRARY = "pgjni" // this app's Psiphon library (repackage-psiphon-aar.py)
     const val POW_PROCESS_SUFFIX = ":uacpow"
     const val POW_SIDECAR_PROCESS_SUFFIX = ":uacpow2"
 

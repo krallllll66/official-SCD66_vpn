@@ -111,6 +111,21 @@
             android:exported="false"
             android:process=":awgprobe" />
 
+        <!-- PoW: a standalone method with its own VPN service and process. -->
+        <service
+            android:name="com.mlmvpn.scanner.pow.PowVpnService"
+            android:exported="false"
+            android:process=":powvpn"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="VPN tunnel" />
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+        <service android:name="com.uacspoofer.mobile.engine.pow.PowPsiphonService" android:exported="false" android:process=":uacpow" />
+        <service android:name="com.uacspoofer.mobile.engine.pow.PowPsiphonSidecarService" android:exported="false" android:process=":uacpow2" />
+
         <receiver android:name="com.mlmvpn.scanner.SelfTestReceiver" android:exported="false" />
 
         <!-- XrayProbeService: the delay-test cores of the «آمنزیا» section. A public server can

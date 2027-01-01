@@ -5260,6 +5260,7 @@
     <string name="nat64_copied">کانفیگ وایرگارد %1$s کپی شد</string>
     <string name="nat64_copy_needs_identity">اول یک بار با «وارپ» وصل شوید تا هویت ساخته شود</string>
     <!-- FENIX (Firefox VPN) -->
+    <string name="pow_title">PoW</string>
     <string name="fenix_title">FENIX</string>
     <string name="fenix_tagline">وی‌پی‌ان رایگان فایرفاکس با حساب خودتان: ۳۳ کشور، ماهی ۵۰ گیگ</string>
     <string name="fenix_check_title">تأیید موزیلا</string>

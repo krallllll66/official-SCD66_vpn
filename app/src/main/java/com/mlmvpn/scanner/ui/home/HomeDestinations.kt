@@ -124,7 +124,7 @@ object HomeDestinations {
      */
     val HIDDEN: Set<String> = setOf(
         "scout", "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor",
-        "urnetwork", "mae", "flux", "fenix", "tgproxy", "game", "configstudio", "antisanction",
+        "urnetwork", "mae", "flux", "fenix", "pow", "tgproxy", "game", "configstudio", "antisanction",
         "emergency_2", "emergency_3", "fixed_ip", "sublink", "iran",
     )
 
@@ -189,6 +189,7 @@ object HomeDestinations {
         // can use FLUX's routes as exits of its own.
         HomeApp("flux",              R.string.flux_title_short,   Icons.Default.Bolt,          Indigo, imageRes = R.drawable.ic_app_flux),
         // «FENIX»: the user's own Firefox account's free VPN (Mozilla's servers in 33 countries).
+        HomeApp("pow",               R.string.pow_title,         Icons.Default.Shield,        Indigo),
         HomeApp("fenix",             R.string.fenix_title,        Icons.Default.LocalFireDepartment, Orange, imageRes = R.drawable.ic_app_fenix),
         // «آمنزیا»: free WireGuard (hidden behind AmneziaWG junk packets) and Hysteria2 servers,
         // plus the user's own .conf files, by country and by real delay.
@@ -296,7 +297,7 @@ object HomeDestinations {
     val BOARD_DEFAULT: List<String> = listOf(
         "scout",
         "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp",
-        "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
+        "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix", "pow",
         "amnezia", "proton", "windscribe", "outline", "npv", "github", "freeconfig", "tgproxy",
         "game", "vpngate", "openvpn", "configstudio", "widgetstudio",
         "store", "antisanction", "fronting",
@@ -318,7 +319,7 @@ object HomeDestinations {
     }
 
     fun categoryOf(id: String): Category? = when (id) {
-        "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix",
+        "masque", "wireguard", "warp_on_warp", "warp_scd66", "warp", "psiphon", "tor", "geph", "lantern", "urnetwork", "quick", "mae", "flux", "fenix", "pow",
         "amnezia", "proton", "windscribe", "outline", "npv", "github", "vpngate", "openvpn", "nodes" -> Category.CONNECT
         "freeconfig", "fronting", "sublink", "configstudio", "cloud" -> Category.CONFIGS
         "fixed_ip", "lan", "usage", "tutorial", "store", "scanner", "settings", "scout", "tgproxy", "widgetstudio" -> Category.TOOLS

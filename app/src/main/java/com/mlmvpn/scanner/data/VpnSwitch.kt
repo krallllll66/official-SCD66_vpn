@@ -59,6 +59,9 @@ object VpnSwitch {
             val fenix = com.mlmvpn.scanner.engines.fenix.FenixEngine
             if (fenix.isInitialized() && fenix.conn.value !is com.mlmvpn.scanner.engines.fenix.FenixEngine.Conn.Idle) fenix.disconnectAsync(app)
         }
+        runCatching {
+            if (com.mlmvpn.scanner.pow.PowState.read(app).active) com.mlmvpn.scanner.pow.PowVpnService.disconnect(app)
+        }
         runCatching { com.mlmvpn.scanner.openvpn.OpenVpnRuntime.disconnect(app) }
         if (TunnelStatus.isActive()) {
             SafeStart.service(app, Intent(app, TunnelVpnService::class.java).setAction(TunnelVpnService.ACTION_DISCONNECT))

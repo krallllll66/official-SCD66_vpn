@@ -43,7 +43,7 @@ private val FEATURE_BAR_HEIGHT = 56.dp
 
 private val SELF_HEADED = setOf(
     "settings", "vpn_settings", "usage", "tutorial", "nodes", "cloud", "scanner", "quick", "game", "sublink", "fixed_ip", "vpngate", "freeconfig", "lan",
-    "configstudio", "github", "store", "openvpn", "mae", "flux", "fenix", "cfdoctor", "amnezia", "proton", "windscribe", "outline", "scout", "tgproxy",
+    "configstudio", "github", "store", "openvpn", "mae", "flux", "fenix", "pow", "cfdoctor", "amnezia", "proton", "windscribe", "outline", "scout", "tgproxy",
     "npv", "widgetstudio",
     // The five transports. Each draws an iOS navigation bar of its own, and pushes pages under
     // it that carry their own back chevron -- the app chrome on top would be a second one.
@@ -528,6 +528,13 @@ fun AppScreen() {
                         Box(modifier = Modifier.fillMaxSize().offset(x = if (activeTab == "flux") 0.dp else 10000.dp)) {
                             CompositionLocalProvider(LocalTabVisible provides (activeTab == "flux")) {
                                 com.mlmvpn.scanner.ui.flux.FluxScreen(onBack = { goBack() })
+                            }
+                        }
+                    }
+                    if (visitedTabs.contains("pow")) {
+                        Box(modifier = Modifier.fillMaxSize().offset(x = if (activeTab == "pow") 0.dp else 10000.dp)) {
+                            CompositionLocalProvider(LocalTabVisible provides (activeTab == "pow")) {
+                                com.mlmvpn.scanner.ui.pow.PowScreen(onBack = { goBack() })
                             }
                         }
                     }
