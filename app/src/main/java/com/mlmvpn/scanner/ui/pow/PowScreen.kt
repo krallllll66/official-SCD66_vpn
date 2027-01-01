@@ -74,12 +74,12 @@ private fun Main(onBack: () -> Unit, openSettings: () -> Unit) {
     }
     IosScreen(title = "PoW", onBack = onBack) {
         SettingsGroup {
-            item { SettingsRow(title = tr("وضعیت", "Status"), value = status, showChevron = false) }
-            if (state.outer.isNotBlank()) item { SettingsRow(title = tr("مسیر", "Route"), value = state.outer, showChevron = false) }
-            if (state.region.isNotBlank()) item { SettingsRow(title = tr("کشور خروجی", "Exit"), value = state.region, showChevron = false) }
+            run { SettingsRow(title = tr("وضعیت", "Status"), value = status, showChevron = false) }
+            if (state.outer.isNotBlank()) run { SettingsRow(title = tr("مسیر", "Route"), value = state.outer, showChevron = false) }
+            if (state.region.isNotBlank()) run { SettingsRow(title = tr("کشور خروجی", "Exit"), value = state.region, showChevron = false) }
         }
         SettingsGroup {
-            item {
+            run {
                 SettingsActionRow(
                     label = if (state.active) tr("قطع اتصال", "Disconnect") else tr("اتصال", "Connect"),
                     icon = Icons.Default.PowerSettingsNew,
@@ -93,7 +93,7 @@ private fun Main(onBack: () -> Unit, openSettings: () -> Unit) {
                     }
                 }
             }
-            item { SettingsRow(title = tr("تنظیمات و لاگ", "Settings and log"), icon = Icons.Default.Settings, onClick = openSettings) }
+            run { SettingsRow(title = tr("تنظیمات و لاگ", "Settings and log"), icon = Icons.Default.Settings, onClick = openSettings) }
         }
         if (state.detail.isNotBlank()) SettingsFooter(state.detail)
         if (state.steps.isNotEmpty()) {
@@ -115,25 +115,25 @@ private fun Settings(onBack: () -> Unit, openLog: () -> Unit) {
 
     IosScreen(title = tr("تنظیمات PoW", "PoW settings"), onBack = onBack) {
         SettingsGroup {
-            item {
+            run {
                 val all = listOf(PowCoreConfig.OUTER_AUTO, "h2", PowCoreConfig.NATIVE_H3_STUN, PowCoreConfig.NATIVE_XHOPE, PowCoreConfig.NATIVE_WIREGUARD_C6)
                 SettingsRow(title = tr("روش انتقال", "Transport"), value = s.outerTransport, showChevron = false) { save(s.copy(outerTransport = next(all, s.outerTransport))) }
             }
-            item {
+            run {
                 val all = listOf("", "DE", "NL", "FR", "GB", "US", "CA", "FI", "SE", "CH", "AT", "TR", "JP", "SG")
                 SettingsRow(title = tr("کشور خروجی", "Exit country"), value = s.exitCountryCode.ifBlank { tr("خودکار", "Auto") }, showChevron = false) { save(s.copy(exitCountryCode = next(all, s.exitCountryCode))) }
             }
-            item { SettingsRow(title = tr("زنجیرهٔ سایفون", "Psiphon chain"), value = onOff(s.chainPsiphon), showChevron = false) { save(s.copy(chainPsiphon = !s.chainPsiphon)) } }
-            item { SettingsRow(title = tr("تکه‌کردن H2", "H2 fragmentation"), value = onOff(s.h2Fragmentation), showChevron = false) { save(s.copy(h2Fragmentation = !s.h2Fragmentation)) } }
-            item { SettingsRow(title = tr("تست سرعت در شروع", "Startup speed test"), value = onOff(s.startupSpeedTest), showChevron = false) { save(s.copy(startupSpeedTest = !s.startupSpeedTest)) } }
-            item {
+            run { SettingsRow(title = tr("زنجیرهٔ سایفون", "Psiphon chain"), value = onOff(s.chainPsiphon), showChevron = false) { save(s.copy(chainPsiphon = !s.chainPsiphon)) } }
+            run { SettingsRow(title = tr("تکه‌کردن H2", "H2 fragmentation"), value = onOff(s.h2Fragmentation), showChevron = false) { save(s.copy(h2Fragmentation = !s.h2Fragmentation)) } }
+            run { SettingsRow(title = tr("تست سرعت در شروع", "Startup speed test"), value = onOff(s.startupSpeedTest), showChevron = false) { save(s.copy(startupSpeedTest = !s.startupSpeedTest)) } }
+            run {
                 val all = listOf(1280, 1400, PowEngineSettings.TUN_MTU_DEFAULT).distinct()
                 SettingsRow(title = "MTU", value = s.tunMtu.toString(), showChevron = false) { save(s.copy(tunMtu = next(all, s.tunMtu))) }
             }
         }
         SettingsFooter(tr("برای تغییر هر گزینه روی آن بزنید؛ از اتصال بعدی اعمال می‌شود.", "Tap a row to change it; applies on the next connect."))
         SettingsGroup {
-            item { SettingsRow(title = tr("لاگ و خطاها", "Log and errors"), onClick = openLog) }
+            run { SettingsRow(title = tr("لاگ و خطاها", "Log and errors"), onClick = openLog) }
         }
     }
 }
@@ -151,13 +151,13 @@ private fun LogPage(onBack: () -> Unit) {
     }
     IosScreen(title = tr("لاگ PoW", "PoW log"), onBack = onBack) {
         SettingsGroup {
-            item {
+            run {
                 SettingsActionRow(label = tr("اشتراک‌گذاری لاگ", "Share log"), icon = Icons.Default.Share, tint = Ios.Blue) {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                     context.startActivity(Intent.createChooser(send, "PoW log"))
                 }
             }
-            item {
+            run {
                 SettingsActionRow(label = tr("پاک کردن", "Clear"), icon = Icons.Default.DeleteOutline, tint = Ios.Red) {
                     PowState.logFile(context).delete()
                     text = ""
