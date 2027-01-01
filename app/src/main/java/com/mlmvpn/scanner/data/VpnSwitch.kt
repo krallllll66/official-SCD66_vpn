@@ -27,7 +27,8 @@ object VpnSwitch {
             com.mlmvpn.scanner.openvpn.OpenVpnRuntime.connection.value.active || ownVpnUp(context)
 
     /** An engine is connecting or connected, even before its service reports in. */
-    fun engineBusy(): Boolean = runCatching {
+    fun engineBusy(context: Context? = null): Boolean = runCatching {
+        (context != null && (com.mlmvpn.scanner.method.PowState.read(context).active || com.mlmvpn.scanner.method.FoxyState.read(context).active)) ||
         com.mlmvpn.scanner.engines.windscribe.WindscribeEngine.connection.value.phase.let {
             it == com.mlmvpn.scanner.engines.windscribe.WsPhase.CONNECTING || it == com.mlmvpn.scanner.engines.windscribe.WsPhase.CONNECTED
         } ||

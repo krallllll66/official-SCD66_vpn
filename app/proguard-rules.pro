@@ -87,3 +87,7 @@
 -dontwarn org.conscrypt.**
 -keep class com.google.crypto.tink.** { *; }
 -dontwarn com.google.errorprone.annotations.**
+# Tink (security-crypto) has an optional key downloader this app never uses.
+-dontwarn com.google.api.client.**
+-dontwarn org.joda.time.**
+-dontwarn reactor.blockhound.**

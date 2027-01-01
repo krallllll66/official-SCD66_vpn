@@ -51,16 +51,40 @@ import com.mlmvpn.scanner.utils.S
 class VpnTileService : TileService() {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    @Volatile private var busy = false
+    private var watcher: kotlinx.coroutines.Job? = null
+
+    private companion object {
+        // Outlives the service instance: Android may recreate it between two taps.
+        @Volatile var connecting: kotlinx.coroutines.Job? = null
+        @Volatile var stoppedAt = 0L
+    }
 
     override fun onStartListening() {
         super.onStartListening()
-        refreshTile()
+        watcher?.cancel()
+        // The shade is open: follow the real state instead of showing what it was when it opened.
+        watcher = scope.launch {
+            while (true) {
+                refreshTile()
+                kotlinx.coroutines.delay(700)
+            }
+        }
+    }
+
+    override fun onStopListening() {
+        watcher?.cancel()
+        super.onStopListening()
     }
 
     override fun onClick() {
         super.onClick()
-        if (busy) return
+        // A second tap while connecting cancels the attempt.
+        connecting?.takeIf { it.isActive }?.let {
+            it.cancel()
+            connecting = null
+            disconnect()
+            return
+        }
 
         // --- Disconnect, whichever service holds the tunnel -------------------------------
         //
@@ -69,14 +93,13 @@ class VpnTileService : TileService() {
         // taps for that long is indistinguishable from one that is broken.
         if (EngineLadder.running.value) {
             EngineLadder.cancel(applicationContext)
-            setTile(Tile.STATE_INACTIVE)
+            disconnect()
             return
         }
         // Every service and engine, not just the two VPN services this tile used to know: OpenVPN
         // (and Windscribe's OpenVPN family) read as "off" and a tap connected something else on top.
-        if (com.mlmvpn.scanner.data.VpnSwitch.isUp(this) || com.mlmvpn.scanner.data.VpnSwitch.engineBusy()) {
-            com.mlmvpn.scanner.data.VpnSwitch.stopAll(this)
-            setTile(Tile.STATE_INACTIVE)
+        if (com.mlmvpn.scanner.data.VpnSwitch.isUp(this) || com.mlmvpn.scanner.data.VpnSwitch.engineBusy(this)) {
+            disconnect()
             return
         }
 
@@ -100,11 +123,19 @@ class VpnTileService : TileService() {
         reconnectLast()
     }
 
+    private fun disconnect() {
+        stoppedAt = android.os.SystemClock.elapsedRealtime()
+        setTile(Tile.STATE_INACTIVE)
+        com.mlmvpn.scanner.data.VpnSwitch.stopAll(this)
+    }
+
     /** Bring back whatever the user was last actually connected with. */
     private fun reconnectLast() {
-        busy = true
-        setTile(Tile.STATE_UNAVAILABLE, S(R.string.tile_connecting))
-        scope.launch {
+        stoppedAt = 0L
+        setTile(Tile.STATE_ACTIVE, S(R.string.tile_connecting))
+        connecting = scope.launch {
+            // Let the tile draw "connecting" before the engine starts its work.
+            kotlinx.coroutines.delay(50)
             try {
                 // Shared with MLM Scout's «وصل کردن دوباره»: see LastEngineReplay.
                 if (!LastEngineReplay.replay(applicationContext)) {
@@ -117,10 +148,12 @@ class VpnTileService : TileService() {
                         toast(S(R.string.no_server_available_add_a_config_first))
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 toast(S(R.string.quick_connect_error))
             } finally {
-                busy = false
+                connecting = null
                 refreshTile()
             }
         }
@@ -142,8 +175,14 @@ class VpnTileService : TileService() {
     }
 
     private fun refreshTile() {
-        if (EngineLadder.running.value) {
-            setTile(Tile.STATE_UNAVAILABLE, S(R.string.tile_connecting))
+        // An unavailable tile takes no taps, so "connecting" is drawn as active: a tap stops it.
+        if (EngineLadder.running.value || connecting?.isActive == true) {
+            setTile(Tile.STATE_ACTIVE, S(R.string.tile_connecting))
+            return
+        }
+        // A service takes a moment to go down; do not flash "connected" back meanwhile.
+        if (android.os.SystemClock.elapsedRealtime() - stoppedAt < 4_000) {
+            setTile(Tile.STATE_INACTIVE)
             return
         }
         val up = com.mlmvpn.scanner.data.VpnSwitch.isUp(this)
