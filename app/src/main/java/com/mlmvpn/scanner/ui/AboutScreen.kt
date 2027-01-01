@@ -224,6 +224,12 @@ fun AboutScreen(
         }
 
         SettingsSectionHeader(if (isFa) "ارتباط با ما" else "LINKS")
+        SettingsFooter(
+            com.mlmvpn.scanner.store.tr(
+                "هستهٔ Xray برنامه: نسخهٔ patterniha (سازندهٔ PattNG). github.com/patterniha",
+                "Xray core: patterniha's build (author of PattNG). github.com/patterniha",
+            )
+        )
         SettingsGroup {
             SettingsRow(
                 title = stringResource(R.string.about_telegram),
