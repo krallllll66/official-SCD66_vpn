@@ -118,18 +118,18 @@ private fun Settings(onBack: () -> Unit, openLog: () -> Unit) {
         SettingsGroup {
             run {
                 val all = listOf(PowCoreConfig.OUTER_AUTO, "h2", PowCoreConfig.NATIVE_H3_STUN, PowCoreConfig.NATIVE_XHOPE, PowCoreConfig.NATIVE_WIREGUARD_C6)
-                SettingsRow(title = tr("روش انتقال", "Transport"), value = s.outerTransport, showChevron = false) { save(s.copy(outerTransport = next(all, s.outerTransport))) }
+                SettingsRow(title = tr("روش انتقال", "Transport"), value = s.outerTransport, showChevron = false, onClick = { save(s.copy(outerTransport = next(all, s.outerTransport))) })
             }
             run {
                 val all = listOf("", "DE", "NL", "FR", "GB", "US", "CA", "FI", "SE", "CH", "AT", "TR", "JP", "SG")
-                SettingsRow(title = tr("کشور خروجی", "Exit country"), value = s.exitCountryCode.ifBlank { tr("خودکار", "Auto") }, showChevron = false) { save(s.copy(exitCountryCode = next(all, s.exitCountryCode))) }
+                SettingsRow(title = tr("کشور خروجی", "Exit country"), value = s.exitCountryCode.ifBlank { tr("خودکار", "Auto") }, showChevron = false, onClick = { save(s.copy(exitCountryCode = next(all, s.exitCountryCode))) })
             }
-            run { SettingsRow(title = tr("زنجیرهٔ سایفون", "Psiphon chain"), value = onOff(s.chainPsiphon), showChevron = false) { save(s.copy(chainPsiphon = !s.chainPsiphon)) } }
-            run { SettingsRow(title = tr("تکه‌کردن H2", "H2 fragmentation"), value = onOff(s.h2Fragmentation), showChevron = false) { save(s.copy(h2Fragmentation = !s.h2Fragmentation)) } }
-            run { SettingsRow(title = tr("تست سرعت در شروع", "Startup speed test"), value = onOff(s.startupSpeedTest), showChevron = false) { save(s.copy(startupSpeedTest = !s.startupSpeedTest)) } }
+            run { SettingsRow(title = tr("زنجیرهٔ سایفون", "Psiphon chain"), value = onOff(s.chainPsiphon), showChevron = false, onClick = { save(s.copy(chainPsiphon = !s.chainPsiphon)) }) }
+            run { SettingsRow(title = tr("تکه‌کردن H2", "H2 fragmentation"), value = onOff(s.h2Fragmentation), showChevron = false, onClick = { save(s.copy(h2Fragmentation = !s.h2Fragmentation)) }) }
+            run { SettingsRow(title = tr("تست سرعت در شروع", "Startup speed test"), value = onOff(s.startupSpeedTest), showChevron = false, onClick = { save(s.copy(startupSpeedTest = !s.startupSpeedTest)) }) }
             run {
                 val all = listOf(1280, 1400, PowEngineSettings.TUN_MTU_DEFAULT).distinct()
-                SettingsRow(title = "MTU", value = s.tunMtu.toString(), showChevron = false) { save(s.copy(tunMtu = next(all, s.tunMtu))) }
+                SettingsRow(title = "MTU", value = s.tunMtu.toString(), showChevron = false, onClick = { save(s.copy(tunMtu = next(all, s.tunMtu))) })
             }
         }
         SettingsFooter(tr("برای تغییر هر گزینه روی آن بزنید؛ از اتصال بعدی اعمال می‌شود.", "Tap a row to change it; applies on the next connect."))

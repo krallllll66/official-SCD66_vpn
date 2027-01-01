@@ -131,19 +131,19 @@ private fun Settings(onBack: () -> Unit, openLog: () -> Unit) {
             val attempts = FoxySettings.edgeAttempts(context)
             val streams = FoxySettings.multiplexStreams(context)
             SettingsGroup {
-                SettingsRow(title = tr("کشور خروجی", "Exit country"), value = country.ifBlank { tr("خودکار", "Auto") }, showChevron = false) {
+                SettingsRow(title = tr("کشور خروجی", "Exit country"), value = country.ifBlank { tr("خودکار", "Auto") }, showChevron = false, onClick = {
                     val all = listOf("", "DE", "NL", "FR", "GB", "US", "CA", "FI", "SE", "CH", "AT", "TR", "JP", "SG")
                     FoxySettings.saveSelectedCountryCode(context, next(all, country).ifBlank { null }); version++
-                }
-                SettingsRow(title = "MTU", value = mtu.toString(), showChevron = false) {
+                })
+                SettingsRow(title = "MTU", value = mtu.toString(), showChevron = false, onClick = {
                     FoxySettings.saveMtu(context, next(listOf(1280, 1400, 1500), mtu)); version++
-                }
-                SettingsRow(title = tr("تلاش برای سرور", "Server attempts"), value = attempts.toString(), showChevron = false) {
+                })
+                SettingsRow(title = tr("تلاش برای سرور", "Server attempts"), value = attempts.toString(), showChevron = false, onClick = {
                     FoxySettings.saveEdgeAttempts(context, next(listOf(3, 6, 9, 12), attempts)); version++
-                }
-                SettingsRow(title = tr("جریان‌های همزمان", "Multiplex streams"), value = streams.toString(), showChevron = false) {
+                })
+                SettingsRow(title = tr("جریان‌های همزمان", "Multiplex streams"), value = streams.toString(), showChevron = false, onClick = {
                     FoxySettings.saveMultiplexStreams(context, next(listOf(8, 16, 32, 64), streams)); version++
-                }
+                })
             }
         }
         SettingsFooter(tr("برای تغییر هر گزینه روی آن بزنید؛ از اتصال بعدی اعمال می‌شود.", "Tap a row to change it; applies on the next connect."))
